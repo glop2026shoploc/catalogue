@@ -1,5 +1,6 @@
 package com.glop.catalogue.in.restapi.controller;
 
+import com.glop.catalogue.domain.model.shop.ShopStatus;
 import com.glop.catalogue.config.security.AuthenticatedUser;
 import com.glop.catalogue.domain.port.in.ShopPortIn;
 import com.glop.catalogue.in.restapi.mapper.ShopInMapper;
@@ -10,11 +11,15 @@ import jakarta.annotation.security.RolesAllowed;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.List;
 import java.util.UUID;
 
@@ -37,6 +42,37 @@ public class ShopController {
     @Operation(summary = "Donne la fiche d'un commerce validé")
     public ShopPayload getShop(@PathVariable UUID shopId) {
         return shopInMapper.toShopPayload(shopPortIn.getValidatedShop(shopId));
+    }
+
+    @GetMapping("/admin/waiting")
+    @Operation(summary = "Liste les commerces en attente de validation")
+    @PreAuthorize("hasRole('ADMIN')")
+    public List<ShopPayload> listWaiting() {
+        return shopInMapper.toShopPayloads(shopPortIn.listWaiting());
+    }
+
+    @PatchMapping("/admin/{shopId}/status")
+    @Operation(summary = "Accepte ou refuse un commerce en attente")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ShopPayload updateStatus(@PathVariable UUID shopId, @RequestParam ShopStatus status) {
+        return shopInMapper.toShopPayload(shopPortIn.updateStatus(shopId, status));
+    }
+
+    @PostMapping(value = "/{shopId}/documents", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Ajoute une pièce justificative au commerce")
+    @PreAuthorize("hasRole('MERCHANT')")
+    public void uploadDocument(@PathVariable UUID shopId, @RequestPart("file") MultipartFile file) throws IOException {
+        try (InputStream content = file.getInputStream()) {
+            shopPortIn.uploadDocument(shopId, content, file.getSize(), file.getContentType());
+        }
+    }
+
+    @GetMapping("/admin/{shopId}/documents")
+    @Operation(summary = "Donne les liens des pièces justificatives, valables 10 minutes")
+    @PreAuthorize("hasRole('ADMIN')")
+    public List<String> getDocumentUrls(@PathVariable UUID shopId) {
+        return shopPortIn.getDocumentUrls(shopId);
     }
 
     @PostMapping("/{id}/favorite")

@@ -29,6 +29,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -44,8 +45,11 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -128,6 +132,55 @@ class ShopControllerTest extends ControllerTest {
 
         mockMvc.perform(post("/shops").contentType(MediaType.APPLICATION_JSON).content(VALID_SHOP))
                 .andExpect(status().isConflict());
+    }
+
+    @Test
+    void testListWaitingShouldReturnWaitingShops() throws Exception {
+        ShopModel shop = ShopModel.builder().shopId(SHOP_ID).name("MonCommerce").status(ShopStatus.WAITING).build();
+        when(shopPortIn.listWaiting()).thenReturn(List.of(shop));
+
+        mockMvc.perform(get("/shops/admin/waiting"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].shopId").value(SHOP_ID.toString()))
+                .andExpect(jsonPath("$[0].name").value("MonCommerce"))
+                .andExpect(jsonPath("$[0].status").value("WAITING"));
+    }
+
+    @Test
+    void testUpdateStatusShouldReturnShopWithNewStatus() throws Exception {
+        ShopModel shop = ShopModel.builder().shopId(SHOP_ID).status(ShopStatus.VALIDATED).build();
+        when(shopPortIn.updateStatus(SHOP_ID, ShopStatus.VALIDATED)).thenReturn(shop);
+
+        mockMvc.perform(patch("/shops/admin/" + SHOP_ID + "/status").param("status", "VALIDATED"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("VALIDATED"));
+    }
+
+    @Test
+    void testUpdateStatusWithUnknownStatusShouldReturn400() throws Exception {
+        mockMvc.perform(patch("/shops/admin/" + SHOP_ID + "/status").param("status", "OK"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(shopPortIn);
+    }
+
+    @Test
+    void testUploadDocumentShouldReturn201() throws Exception {
+        MockMultipartFile file = new MockMultipartFile("file", "kbis.pdf", "application/pdf", new byte[10]);
+
+        mockMvc.perform(multipart("/shops/" + SHOP_ID + "/documents").file(file))
+                .andExpect(status().isCreated());
+
+        verify(shopPortIn).uploadDocument(eq(SHOP_ID), any(), eq(10L), eq("application/pdf"));
+    }
+
+    @Test
+    void testGetDocumentUrlsShouldReturnLinks() throws Exception {
+        when(shopPortIn.getDocumentUrls(SHOP_ID)).thenReturn(List.of("http://garage/kbis.pdf"));
+
+        mockMvc.perform(get("/shops/admin/" + SHOP_ID + "/documents"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0]").value("http://garage/kbis.pdf"));
     }
 
     @Test
