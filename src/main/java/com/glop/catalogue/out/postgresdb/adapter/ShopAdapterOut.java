@@ -70,8 +70,9 @@ public class ShopAdapterOut implements ShopPortOut {
         return shopRepository.existsById(shopId);
     }
 
+    @Override
     public ShopModel findById(UUID shopId) {
-        return shopOutMapper.toShopModel(shopRepository.findById(shopId).get());
+        return shopOutMapper.toShopModel(shopRepository.findByShopId(shopId));
     }
 
     @Override
@@ -115,18 +116,4 @@ public class ShopAdapterOut implements ShopPortOut {
         return clientIds;
     }
 
-    @Override
-    public List<ShopModel> findByStatusAndCity(ShopStatus status, UUID cityId) {
-        return shopOutMapper.toShopModels(shopRepository.findByStatusAndAddressCityIdOrderByNameAsc(status, cityId));
-    }
-
-    @Override
-    public void removeFavorite(UUID shopId, UUID clientId) {
-        clientShopFavoriteRepository.deleteByClientIdAndShop_ShopId(clientId,shopId);
-    }
-
-    @Override
-    public Set<UUID> findFavoriteShopIds(UUID clientId) {
-        return clientShopFavoriteRepository.findShopIdsByClientId(clientId);
-    }
 }
