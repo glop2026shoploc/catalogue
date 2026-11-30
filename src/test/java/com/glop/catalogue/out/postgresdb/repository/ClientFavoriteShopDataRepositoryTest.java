@@ -1,5 +1,6 @@
 package com.glop.catalogue.out.postgresdb.repository;
 
+import org.springframework.test.context.ActiveProfiles;
 import com.glop.catalogue.TestcontainersConfiguration;
 import com.glop.catalogue.domain.model.shop.ShopStatus;
 import com.glop.catalogue.out.postgresdb.entity.*;
@@ -15,9 +16,10 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+@ActiveProfiles("test")
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
-class ShopDataRepositoryTest {
+class ClientFavoriteShopDataRepositoryTest {
 
     @Autowired
     private ShopRepository shopRepository;
@@ -60,7 +62,7 @@ class ShopDataRepositoryTest {
         product.setShop(shop);
         productRepository.save(product);
 
-        List<OpeningHoursEntity> foundHours = openingHoursRepository.findByShopShopId(shopId);
+        List<OpeningHoursEntity> foundHours = openingHoursRepository.findByShopShopIdOrderByDayOfWeekAscOpenTimeAsc(shopId);
         assertThat(foundHours).hasSize(1);
         assertThat(foundHours.get(0).getDayOfWeek()).isEqualTo(1);
         assertThat(foundHours.get(0).getCloseTime()).isEqualTo(LocalTime.of(12, 30));
