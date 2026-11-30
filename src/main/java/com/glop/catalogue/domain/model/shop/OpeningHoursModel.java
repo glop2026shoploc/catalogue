@@ -12,7 +12,6 @@ import java.time.LocalTime;
 @NoArgsConstructor
 @AllArgsConstructor
 public class OpeningHoursModel {
-
     private Integer dayOfWeek;
     private LocalTime openTime;
     private LocalTime closeTime;

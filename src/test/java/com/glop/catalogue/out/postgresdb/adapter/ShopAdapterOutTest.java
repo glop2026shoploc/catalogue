@@ -14,6 +14,7 @@ import com.glop.catalogue.out.postgresdb.repository.ClientShopFavoriteRepository
 import com.glop.catalogue.out.postgresdb.repository.OpeningHoursRepository;
 import com.glop.catalogue.out.postgresdb.repository.ShopRepository;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -169,5 +170,94 @@ class ShopAdapterOutTest {
         assertThat(shop.getShopId()).isEqualTo(SHOP_ID);
         assertThat(shop.getName()).isEqualTo("MonCommerce");
         assertThat(shop.getSiret()).isEqualTo("12345678900013");
+    void testFindByIdShouldReturnShopFromRepository() {
+        UUID shopId = UUID.randomUUID();
+        ShopEntity entity = new ShopEntity();
+        entity.setShopId(shopId);
+        entity.setName("MonCommerce");
+        when(shopRepository.findByShopId(shopId)).thenReturn(entity);
+
+        ShopModel result = adapter.findById(shopId);
+
+        assertThat(result.getShopId()).isEqualTo(shopId);
+        assertThat(result.getName()).isEqualTo("MonCommerce");
+    }
+
+    @Test
+    void testFindByStatusShouldReturnShopsWithThisStatus() {
+        ShopEntity entity = new ShopEntity();
+        entity.setName("MonCommerce");
+        entity.setStatus(ShopStatus.WAITING);
+        when(shopRepository.findByStatus(ShopStatus.WAITING)).thenReturn(List.of(entity));
+
+        List<ShopModel> result = adapter.findByStatus(ShopStatus.WAITING);
+
+        assertThat(result).hasSize(1);
+        assertThat(result.get(0).getName()).isEqualTo("MonCommerce");
+    }
+
+    @Test
+    void testUpdateStatusShouldSaveShopWithNewStatus() {
+        UUID shopId = UUID.randomUUID();
+        ShopEntity entity = new ShopEntity();
+        entity.setShopId(shopId);
+        entity.setStatus(ShopStatus.WAITING);
+        when(shopRepository.findByShopId(shopId)).thenReturn(entity);
+        when(shopRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        ShopModel result = adapter.updateStatus(shopId, ShopStatus.VALIDATED);
+
+        assertThat(entity.getStatus()).isEqualTo(ShopStatus.VALIDATED);
+        assertThat(result.getStatus()).isEqualTo(ShopStatus.VALIDATED);
+    }
+
+    @Test
+    void testFindByStatusAndCityShouldMapShopsFromRepository() {
+        ShopEntity entity = new ShopEntity();
+        entity.setName("MonCommerce");
+        entity.setStatus(ShopStatus.VALIDATED);
+        when(shopRepository.findByStatusAndAddressCityIdOrderByNameAsc(ShopStatus.VALIDATED, CITY_ID))
+                .thenReturn(List.of(entity));
+
+        List<ShopModel> shops = adapter.findByStatusAndCity(ShopStatus.VALIDATED, CITY_ID);
+
+        assertThat(shops).extracting(ShopModel::getName).containsExactly("MonCommerce");
+        assertThat(shops).extracting(ShopModel::isFavorite).containsExactly(false);
+    }
+
+    @Test
+    void testFindFavoriteShopIdsShouldAskRepository() {
+        UUID clientId = UUID.randomUUID();
+        UUID shopId = UUID.randomUUID();
+        when(clientShopFavoriteRepository.findShopIdsByClientId(clientId)).thenReturn(java.util.Set.of(shopId));
+
+        assertThat(adapter.findFavoriteShopIds(clientId)).containsExactly(shopId);
+    }
+
+    @Test
+    @DisplayName("Add Favorite (Single).")
+    void testAddFavoriteShouldCallSave() {
+        UUID shopId = UUID.randomUUID();
+        UUID clientId = UUID.randomUUID();
+        ShopEntity shopEntity = new ShopEntity();
+        shopEntity.setShopId(shopId);
+        when(shopRepository.findById(any())).thenReturn(Optional.of(shopEntity));
+        adapter.addToFavorite(shopId, clientId);
+
+        verify(clientShopFavoriteRepository).save(argThat(fav ->
+                fav.getClientId().equals(clientId)
+                        && fav.getShop().getShopId().equals(shopId)));
+
+    }
+
+    @Test
+    @DisplayName("Remove Favorite (Single).")
+    void testRemoveFavoriteShouldCallDelete() {
+        UUID shopId = UUID.randomUUID();
+        UUID clientId = UUID.randomUUID();
+
+        adapter.removeFavorite(shopId, clientId);
+
+        verify(clientShopFavoriteRepository).deleteByClientIdAndShop_ShopId(clientId, shopId);
     }
 }
