@@ -2,7 +2,7 @@ package com.glop.catalogue.in.restapi.config.error;
 
 import com.glop.catalogue.domain.config.exception.AskedErrorException;
 import com.glop.catalogue.domain.config.exception.ShopAlreadyExistsException;
-import com.glop.catalogue.util.OpeningHoursNotValidException;
+import com.glop.catalogue.domain.config.exception.OpeningHoursNotValidException;
 import com.glop.catalogue.domain.config.exception.ShopNotFoundException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;

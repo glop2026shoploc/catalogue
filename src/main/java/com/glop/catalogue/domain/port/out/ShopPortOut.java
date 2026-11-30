@@ -26,14 +26,11 @@ public interface ShopPortOut {
 
     boolean exists(UUID shopId);
 
-    ShopModel findById(UUID shopId);
-
     List<OpeningHoursModel> findOpeningHours(UUID shopId);
 
     void replaceOpeningHours(UUID shopId, List<OpeningHoursModel> openingHours);
 
     List<UUID> findFavoriteClientIds(UUID shopId);
-
 
     void removeFavorite(UUID shopId, UUID clientId);
 

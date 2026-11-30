@@ -50,11 +50,6 @@ public class ShopAdapterOut implements ShopPortOut {
     }
 
     @Override
-    public ShopModel findById(UUID shopId) {
-        return shopOutMapper.toShopModel(shopRepository.findByShopId(shopId));
-    }
-
-    @Override
     public ShopModel updateStatus(UUID shopId, ShopStatus status) {
         ShopEntity entity = shopRepository.findByShopId(shopId);
         entity.setStatus(status);
@@ -93,7 +88,6 @@ public class ShopAdapterOut implements ShopPortOut {
     public Set<UUID> findFavoriteShopIds(UUID clientId) {
         return clientShopFavoriteRepository.findShopIdsByClientId(clientId);
     }
-}
 
     @Override
     public List<OpeningHoursModel> findOpeningHours(UUID shopId) {

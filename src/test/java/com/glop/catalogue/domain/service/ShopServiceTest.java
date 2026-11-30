@@ -10,7 +10,7 @@ import com.glop.catalogue.domain.port.out.CategoryPortOut;
 import com.glop.catalogue.domain.port.out.NotificationPortOut;
 import com.glop.catalogue.domain.port.out.FileStorage;
 import com.glop.catalogue.domain.port.out.ShopPortOut;
-import com.glop.catalogue.util.OpeningHoursNotValidException;
+import com.glop.catalogue.domain.config.exception.OpeningHoursNotValidException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;

@@ -57,5 +57,4 @@ public interface ShopOutMapper {
 
     OpeningHoursModel toOpeningHoursModel(OpeningHoursEntity openingHoursEntity);
 
-    List<OpeningHoursModel> toOpeningHoursModels(List<OpeningHoursEntity> openingHoursEntity);
 }
