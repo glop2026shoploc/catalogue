@@ -36,8 +36,7 @@ public class SecurityConfig {
             "/swagger-ui.html",
             "/actuator/health/**",
             "/actuator/prometheus",
-            "/error",
-            "/test"
+            "/error"
     };
 
     @Value("${app.secret-key}")
