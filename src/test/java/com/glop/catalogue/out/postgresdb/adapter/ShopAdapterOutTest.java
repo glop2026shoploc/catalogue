@@ -93,6 +93,34 @@ class ShopAdapterOutTest {
     }
 
     @Test
+    void testFindByStatusShouldReturnShopsWithThisStatus() {
+        ShopEntity entity = new ShopEntity();
+        entity.setName("MonCommerce");
+        entity.setStatus(ShopStatus.WAITING);
+        when(shopRepository.findByStatus(ShopStatus.WAITING)).thenReturn(List.of(entity));
+
+        List<ShopModel> result = adapter.findByStatus(ShopStatus.WAITING);
+
+        assertThat(result).hasSize(1);
+        assertThat(result.get(0).getName()).isEqualTo("MonCommerce");
+    }
+
+    @Test
+    void testUpdateStatusShouldSaveShopWithNewStatus() {
+        UUID shopId = UUID.randomUUID();
+        ShopEntity entity = new ShopEntity();
+        entity.setShopId(shopId);
+        entity.setStatus(ShopStatus.WAITING);
+        when(shopRepository.findByShopId(shopId)).thenReturn(entity);
+        when(shopRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        ShopModel result = adapter.updateStatus(shopId, ShopStatus.VALIDATED);
+
+        assertThat(entity.getStatus()).isEqualTo(ShopStatus.VALIDATED);
+        assertThat(result.getStatus()).isEqualTo(ShopStatus.VALIDATED);
+    }
+
+    @Test
     void testFindByStatusAndCityShouldMapShopsFromRepository() {
         ShopEntity entity = new ShopEntity();
         entity.setName("MonCommerce");

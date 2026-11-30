@@ -11,6 +11,10 @@ import java.util.UUID;
 public interface ShopRepository extends JpaRepository<ShopEntity, UUID> {
     boolean existsBySiretNumber(String siretNumber);
 
+    List<ShopEntity> findByStatus(ShopStatus status);
+
+    ShopEntity findByShopId(UUID shopId);
+
     @EntityGraph(attributePaths = {"address", "categories"})
     List<ShopEntity> findByStatusAndAddressCityIdOrderByNameAsc(ShopStatus status, UUID cityId);
 }

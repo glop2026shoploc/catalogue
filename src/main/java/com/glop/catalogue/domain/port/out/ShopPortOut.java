@@ -13,6 +13,12 @@ public interface ShopPortOut {
     /** Enregistre le magasin, son adresse et ses catégories. */
     ShopModel create(ShopModel shop);
 
+    List<ShopModel> findByStatus(ShopStatus status);
+
+    ShopModel findById(UUID shopId);
+
+    ShopModel updateStatus(UUID shopId, ShopStatus status);
+
     void addToFavorite(UUID shopId, UUID clientId);
 
     boolean exists(UUID shopId);

@@ -6,11 +6,17 @@ import com.glop.catalogue.domain.model.shop.ShopModel;
 import com.glop.catalogue.domain.model.shop.ShopStatus;
 import com.glop.catalogue.domain.port.in.ShopPortIn;
 import com.glop.catalogue.domain.port.out.CategoryPortOut;
+import com.glop.catalogue.domain.port.out.FileStorage;
 import com.glop.catalogue.domain.port.out.ShopPortOut;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
+import java.io.InputStream;
+import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -21,6 +27,7 @@ import java.util.UUID;
 public class ShopService implements ShopPortIn {
     private final ShopPortOut shopPortOut;
     private final CategoryPortOut categoryPortOut;
+    private final FileStorage fileStorage;
 
     @Override
     public ShopModel create(ShopModel shop) {
@@ -33,6 +40,59 @@ public class ShopService implements ShopPortIn {
         shop.setCategoryIds(categoryIds);
         shop.setStatus(ShopStatus.WAITING);
         return shopPortOut.create(shop);
+    }
+
+    @Override
+    public List<ShopModel> listWaiting() {
+        return shopPortOut.findByStatus(ShopStatus.WAITING);
+    }
+
+    @Override
+    public ShopModel updateStatus(UUID shopId, ShopStatus status) {
+        if (status == ShopStatus.WAITING) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Le statut doit être VALIDATED ou REJECTED.");
+        }
+        ShopModel shop = shopPortOut.findById(shopId);
+        if (shop == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Commerce introuvable.");
+        }
+        if (shop.getStatus() != ShopStatus.WAITING) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ce commerce a déjà été validé ou refusé.");
+        }
+        return shopPortOut.updateStatus(shopId, status);
+    }
+
+    @Override
+    public void uploadDocument(UUID shopId, InputStream content, long size, String contentType) {
+        String extension;
+        if ("application/pdf".equals(contentType)) {
+            extension = ".pdf";
+        } else if ("image/jpeg".equals(contentType)) {
+            extension = ".jpg";
+        } else if ("image/png".equals(contentType)) {
+            extension = ".png";
+        } else {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Le fichier doit être un PDF, un JPEG ou un PNG.");
+        }
+        if (size > 4 * 1024 * 1024) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Le fichier ne doit pas dépasser 4 Mo.");
+        }
+        if (shopPortOut.findById(shopId) == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Commerce introuvable.");
+        }
+        fileStorage.upload("shops/" + shopId + "/documents/" + UUID.randomUUID() + extension, content, size, contentType);
+    }
+
+    @Override
+    public List<String> getDocumentUrls(UUID shopId) {
+        if (shopPortOut.findById(shopId) == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Commerce introuvable.");
+        }
+        List<String> urls = new ArrayList<>();
+        for (String key : fileStorage.list("shops/" + shopId + "/documents/")) {
+            urls.add(fileStorage.presignedDownloadUrl(key, Duration.ofMinutes(10)).toString());
+        }
+        return urls;
     }
 
     @Override
