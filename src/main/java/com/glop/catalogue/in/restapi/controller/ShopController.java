@@ -38,6 +38,12 @@ public class ShopController {
         return shopInMapper.toShopPayload(shopPortIn.create(shopInMapper.toShopModel(payload)));
     }
 
+    @GetMapping("/{shopId}")
+    @Operation(summary = "Donne la fiche d'un commerce validé")
+    public ShopPayload getShop(@PathVariable UUID shopId) {
+        return shopInMapper.toShopPayload(shopPortIn.getValidatedShop(shopId));
+    }
+
     @GetMapping("/admin/waiting")
     @Operation(summary = "Liste les commerces en attente de validation")
     @PreAuthorize("hasRole('ADMIN')")

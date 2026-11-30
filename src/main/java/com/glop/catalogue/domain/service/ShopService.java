@@ -43,6 +43,15 @@ public class ShopService implements ShopPortIn {
     }
 
     @Override
+    public ShopModel getValidatedShop(UUID shopId) {
+        ShopModel shop = shopPortOut.findById(shopId);
+        if (shop == null || shop.getStatus() != ShopStatus.VALIDATED) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Commerce introuvable.");
+        }
+        return shop;
+    }
+
+    @Override
     public List<ShopModel> listWaiting() {
         return shopPortOut.findByStatus(ShopStatus.WAITING);
     }

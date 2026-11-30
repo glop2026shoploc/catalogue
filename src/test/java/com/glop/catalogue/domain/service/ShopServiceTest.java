@@ -94,6 +94,32 @@ class ShopServiceTest {
 
         verifyNoInteractions(categoryPortOut);
     }
+    @Test
+    void testGetValidatedShopShouldReturnValidatedShop() {
+        UUID shopId = UUID.randomUUID();
+        shop.setStatus(ShopStatus.VALIDATED);
+        when(shopPortOut.findById(shopId)).thenReturn(shop);
+
+        assertThat(shopService.getValidatedShop(shopId)).isEqualTo(shop);
+    }
+
+    @Test
+    void testGetValidatedShopShouldThrowWhenShopIsNotValidated() {
+        UUID shopId = UUID.randomUUID();
+        shop.setStatus(ShopStatus.WAITING);
+        when(shopPortOut.findById(shopId)).thenReturn(shop);
+
+        assertThatThrownBy(() -> shopService.getValidatedShop(shopId)).isInstanceOf(ResponseStatusException.class);
+    }
+
+    @Test
+    void testGetValidatedShopShouldThrowWhenShopDoesNotExist() {
+        UUID shopId = UUID.randomUUID();
+        when(shopPortOut.findById(shopId)).thenReturn(null);
+
+        assertThatThrownBy(() -> shopService.getValidatedShop(shopId)).isInstanceOf(ResponseStatusException.class);
+    }
+
 
     @Test
     void testListWaitingShouldReturnWaitingShops() {

@@ -4,10 +4,14 @@ import com.glop.catalogue.config.security.AuthenticatedUser;
 import com.glop.catalogue.domain.config.exception.ShopAlreadyExistsException;
 import com.glop.catalogue.domain.config.exception.ShopNotFoundException;
 import com.glop.catalogue.domain.model.shop.CategoryModel;
+import com.glop.catalogue.domain.model.shop.OpeningHoursModel;
+import com.glop.catalogue.domain.model.shop.ProductModel;
 import com.glop.catalogue.domain.model.shop.ShopAddressModel;
 import com.glop.catalogue.domain.model.shop.ShopModel;
 import com.glop.catalogue.domain.model.shop.ShopStatus;
 import com.glop.catalogue.domain.port.in.CategoryPortIn;
+import com.glop.catalogue.domain.port.in.OpeningHoursPortIn;
+import com.glop.catalogue.domain.port.in.ProductPortIn;
 import com.glop.catalogue.domain.port.in.ShopPortIn;
 import com.glop.catalogue.in.restapi.config.error.GlobalControllerExceptionHandler;
 import com.glop.catalogue.in.restapi.mapper.ShopInMapperImpl;
@@ -23,6 +27,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -31,7 +36,10 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.method.annotation.AuthenticationPrincipalArgumentResolver;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.server.ResponseStatusException;
 
+import java.math.BigDecimal;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -60,13 +68,18 @@ class ShopControllerTest extends ControllerTest {
     private ShopPortIn shopPortIn;
     @Mock
     private CategoryPortIn categoryPortIn;
+    @Mock
+    private OpeningHoursPortIn openingHoursPortIn;
+    @Mock
+    private ProductPortIn productPortIn;
     private MockMvc mockMvc;
 
     @BeforeEach
     void setUp() {
         ShopInMapperImpl mapper = new ShopInMapperImpl();
         mockMvc = MockMvcBuilders
-                .standaloneSetup(new ShopController(shopPortIn, mapper), new CategoryController(categoryPortIn, mapper))
+                .standaloneSetup(new ShopController(shopPortIn, mapper), new CategoryController(categoryPortIn, mapper),
+                        new OpeningHoursController(openingHoursPortIn, mapper), new ProductController(productPortIn, mapper))
                 .setControllerAdvice(new GlobalControllerExceptionHandler())
                 .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
                 .build();
@@ -179,6 +192,50 @@ class ShopControllerTest extends ControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].categoryId").value(categoryId.toString()))
                 .andExpect(jsonPath("$[0].name").value("Café"));
+    }
+
+    @Test
+    void testGetShopShouldReturnShop() throws Exception {
+        ShopModel shop = ShopModel.builder().shopId(SHOP_ID).name("MonCommerce").status(ShopStatus.VALIDATED).build();
+        when(shopPortIn.getValidatedShop(SHOP_ID)).thenReturn(shop);
+
+        mockMvc.perform(get("/shops/" + SHOP_ID))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.shopId").value(SHOP_ID.toString()))
+                .andExpect(jsonPath("$.name").value("MonCommerce"));
+    }
+
+    @Test
+    void testGetShopShouldReturn404WhenNotFound() throws Exception {
+        when(shopPortIn.getValidatedShop(SHOP_ID)).thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "Commerce introuvable."));
+
+        mockMvc.perform(get("/shops/" + SHOP_ID))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void testListOpeningHoursShouldReturnOpeningHours() throws Exception {
+        when(openingHoursPortIn.listOpeningHours(SHOP_ID))
+                .thenReturn(List.of(new OpeningHoursModel(1, LocalTime.of(8, 0), LocalTime.of(12, 30))));
+
+        mockMvc.perform(get("/shops/" + SHOP_ID + "/opening-hours"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].dayOfWeek").value(1))
+                .andExpect(jsonPath("$[0].openTime").value("08:00:00"))
+                .andExpect(jsonPath("$[0].closeTime").value("12:30:00"));
+    }
+
+    @Test
+    void testListProductsShouldReturnProducts() throws Exception {
+        when(productPortIn.listProducts(SHOP_ID))
+                .thenReturn(List.of(new ProductModel(UUID.randomUUID(), "Croissant", 0, new BigDecimal("1.20"), null, 3)));
+
+        mockMvc.perform(get("/shops/" + SHOP_ID + "/products"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].name").value("Croissant"))
+                .andExpect(jsonPath("$[0].price").value(1.2))
+                .andExpect(jsonPath("$[0].pointsPrice").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$[0].earnedPoints").value(3));
     }
 
     @Test

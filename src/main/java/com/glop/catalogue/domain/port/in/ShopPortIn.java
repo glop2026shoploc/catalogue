@@ -11,6 +11,8 @@ public interface ShopPortIn {
     /** Crée un commerce en attente de validation */
     ShopModel create(ShopModel shop);
 
+    ShopModel getValidatedShop(UUID shopId);
+
     List<ShopModel> listWaiting();
 
     ShopModel updateStatus(UUID shopId, ShopStatus status);
