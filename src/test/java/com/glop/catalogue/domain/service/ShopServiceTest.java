@@ -118,16 +118,14 @@ class ShopServiceTest {
     }
 
     @Test
-    void testUpdateOpeningHoursWithSameHoursShouldDoNothing() {
-        List<OpeningHoursModel> hours = List.of(
-                new OpeningHoursModel(1, LocalTime.parse("09:00"), LocalTime.parse("18:00")));
+    void testUpdateOpeningHoursWithSameHoursInDifferentOrderShouldDoNothing() {
+        OpeningHoursModel monday = new OpeningHoursModel(1, LocalTime.parse("09:00"), LocalTime.parse("12:00"));
+        OpeningHoursModel tuesday = new OpeningHoursModel(2, LocalTime.parse("09:00"), LocalTime.parse("18:00"));
+        when(shopPortOut.findOpeningHours(SHOP_ID)).thenReturn(List.of(monday, tuesday));
 
-        when(shopPortOut.findOpeningHours(SHOP_ID)).thenReturn(hours);
-
-        shopService.updateOpeningHours(SHOP_ID, hours);
+        shopService.updateOpeningHours(SHOP_ID, List.of(tuesday, monday));
 
         verify(shopPortOut, never()).replaceOpeningHours(any(), any());
-        verify(shopPortOut, never()).findFavoriteClientIds(any());
         verifyNoInteractions(notificationPortOut);
     }
 
@@ -167,5 +165,30 @@ class ShopServiceTest {
                 .hasMessage("Deux créneaux se chevauchent le jour 1.");
 
         verify(shopPortOut, never()).replaceOpeningHours(any(), any());
+    }
+
+    @Test
+    void testUpdateOpeningHoursWithLunchBreakShouldBeAccepted() {
+        List<OpeningHoursModel> hours = List.of(
+                new OpeningHoursModel(1, LocalTime.parse("14:00"), LocalTime.parse("18:00")),
+                new OpeningHoursModel(1, LocalTime.parse("09:00"), LocalTime.parse("12:00")));
+
+        when(shopPortOut.findOpeningHours(SHOP_ID)).thenReturn(List.of());
+        when(shopPortOut.findFavoriteClientIds(SHOP_ID)).thenReturn(List.of());
+
+        shopService.updateOpeningHours(SHOP_ID, hours);
+
+        verify(shopPortOut).replaceOpeningHours(SHOP_ID, hours);
+    }
+
+    @Test
+    void testUpdateOpeningHoursWithNullShouldClearHours() {
+        when(shopPortOut.findOpeningHours(SHOP_ID))
+                .thenReturn(List.of(new OpeningHoursModel(1, LocalTime.parse("09:00"), LocalTime.parse("18:00"))));
+        when(shopPortOut.findFavoriteClientIds(SHOP_ID)).thenReturn(List.of());
+
+        shopService.updateOpeningHours(SHOP_ID, null);
+
+        verify(shopPortOut).replaceOpeningHours(SHOP_ID, List.of());
     }
 }

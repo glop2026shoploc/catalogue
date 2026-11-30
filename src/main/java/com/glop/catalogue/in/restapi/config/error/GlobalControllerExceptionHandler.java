@@ -2,6 +2,7 @@ package com.glop.catalogue.in.restapi.config.error;
 
 import com.glop.catalogue.domain.config.exception.AskedErrorException;
 import com.glop.catalogue.domain.config.exception.ShopAlreadyExistsException;
+import com.glop.catalogue.util.OpeningHoursNotValidException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.http.HttpStatus;
@@ -38,5 +39,10 @@ public class GlobalControllerExceptionHandler {
                 .reduce((first, second) -> first + ", " + second)
                 .orElse("Requête invalide.");
         return new ResponseEntity<>(ErrorResponse.builder().message(message).build(), HttpStatus.BAD_REQUEST);
+    }
+
+    @ExceptionHandler(OpeningHoursNotValidException.class)
+    public ResponseEntity<ErrorResponse> handleOpeningHoursNotValid(OpeningHoursNotValidException ex) {
+        return new ResponseEntity<>(ErrorResponse.builder().message(ex.getMessage()).build(), HttpStatus.BAD_REQUEST);
     }
 }
