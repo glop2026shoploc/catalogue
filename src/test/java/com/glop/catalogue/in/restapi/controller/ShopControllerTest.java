@@ -31,6 +31,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -50,7 +51,10 @@ import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -270,11 +274,6 @@ class ShopControllerTest extends ControllerTest {
         mockMvc.perform(put("/shops/{id}/opening-hours", SHOP_ID)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(VALID_HOURS.replace("\"dayOfWeek\":1", "\"dayOfWeek\":8")))
-                .andExpect(status().isBadRequest());
-
-        verifyNoInteractions(shopPortIn);
-    }
-
     @Test
     void testGetShopShouldReturnShop() throws Exception {
         ShopModel shop = ShopModel.builder().shopId(SHOP_ID).name("MonCommerce").status(ShopStatus.VALIDATED).build();

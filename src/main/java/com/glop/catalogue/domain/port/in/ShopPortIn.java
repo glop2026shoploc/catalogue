@@ -28,4 +28,18 @@ public interface ShopPortIn {
     List<ShopModel> listValidatedByCity(UUID cityId, UUID clientId);
 
     void updateOpeningHours(UUID shopId, List<OpeningHoursModel> openingHours);
+    ShopModel getValidatedShop(UUID shopId);
+
+    List<ShopModel> listWaiting();
+
+    ShopModel updateStatus(UUID shopId, ShopStatus status);
+
+    void uploadDocument(UUID shopId, InputStream content, long size, String contentType);
+
+    List<String> getDocumentUrls(UUID shopId);
+
+    void addOrRemoveClientFavoriteShop(UUID shopId, boolean isFavorite, UUID clientId);
+
+    /** Commerces validés de la ville donnée, triés par nom. */
+    List<ShopModel> listValidatedByCity(UUID cityId, UUID clientId);
 }
