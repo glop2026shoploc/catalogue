@@ -155,4 +155,19 @@ class ShopAdapterOutTest {
         assertThat(saved.getCloseTime()).isEqualTo(LocalTime.of(18, 0));
         assertThat(saved.getOpeningHoursId()).isNull();
     }
+
+    @Test
+    void testFindByIdShouldMapEntityToModel() {
+        ShopEntity shopEntity = new ShopEntity();
+        shopEntity.setShopId(SHOP_ID);
+        shopEntity.setName("MonCommerce");
+        shopEntity.setSiretNumber("12345678900013");
+        when(shopRepository.findById(SHOP_ID)).thenReturn(Optional.of(shopEntity));
+
+        ShopModel shop = adapter.findById(SHOP_ID);
+
+        assertThat(shop.getShopId()).isEqualTo(SHOP_ID);
+        assertThat(shop.getName()).isEqualTo("MonCommerce");
+        assertThat(shop.getSiret()).isEqualTo("12345678900013");
+    }
 }
