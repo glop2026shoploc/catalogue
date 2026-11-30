@@ -1,6 +1,5 @@
 package com.glop.catalogue.domain.port.in;
 
-import com.glop.catalogue.domain.model.shop.OpeningHoursModel;
 import com.glop.catalogue.domain.model.shop.ShopModel;
 import com.glop.catalogue.domain.model.shop.ShopStatus;
 
@@ -26,6 +25,4 @@ public interface ShopPortIn {
 
     /** Commerces validés de la ville donnée, triés par nom. */
     List<ShopModel> listValidatedByCity(UUID cityId, UUID clientId);
-
-    void updateOpeningHours(UUID shopId, List<OpeningHoursModel> openingHours);
 }

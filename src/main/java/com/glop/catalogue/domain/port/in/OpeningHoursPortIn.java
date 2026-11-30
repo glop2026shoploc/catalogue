@@ -7,4 +7,6 @@ import java.util.UUID;
 
 public interface OpeningHoursPortIn {
     List<OpeningHoursModel> listOpeningHours(UUID shopId);
+
+    void updateOpeningHours(UUID shopId, List<OpeningHoursModel> openingHours);
 }

@@ -8,4 +8,6 @@ import java.util.UUID;
 public interface OpeningHoursPortOut {
     /** Créneaux triés par jour puis par heure d'ouverture */
     List<OpeningHoursModel> findByShopId(UUID shopId);
+
+    void replaceByShopId(UUID shopId, List<OpeningHoursModel> openingHours);
 }

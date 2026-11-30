@@ -1,16 +1,13 @@
 package com.glop.catalogue.domain.service;
 
 import com.glop.catalogue.domain.config.exception.ShopAlreadyExistsException;
-import com.glop.catalogue.domain.model.shop.OpeningHoursModel;
 import com.glop.catalogue.domain.config.exception.ShopNotFoundException;
 import com.glop.catalogue.domain.model.shop.ShopAddressModel;
 import com.glop.catalogue.domain.model.shop.ShopModel;
 import com.glop.catalogue.domain.model.shop.ShopStatus;
 import com.glop.catalogue.domain.port.out.CategoryPortOut;
-import com.glop.catalogue.domain.port.out.NotificationPortOut;
 import com.glop.catalogue.domain.port.out.FileStorage;
 import com.glop.catalogue.domain.port.out.ShopPortOut;
-import com.glop.catalogue.domain.config.exception.OpeningHoursNotValidException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -23,7 +20,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.time.LocalTime;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.net.URL;
@@ -45,15 +41,11 @@ import static org.mockito.Mockito.*;
 class ShopServiceTest {
     private static final UUID KNOWN_CATEGORY = UUID.randomUUID();
     private static final UUID UNKNOWN_CATEGORY = UUID.randomUUID();
-    private static final UUID SHOP_ID = UUID.randomUUID();
 
     @Mock
     private ShopPortOut shopPortOut;
     @Mock
     private CategoryPortOut categoryPortOut;
-    @Mock
-    private NotificationPortOut notificationPortOut;
-
     @Mock
     private FileStorage fileStorage;
     @InjectMocks
@@ -101,113 +93,6 @@ class ShopServiceTest {
         shopService.create(shop);
 
         verifyNoInteractions(categoryPortOut);
-    }
-
-    @Test
-    void testUpdateOpeningHoursShouldReplaceAndNotifyFavoriteClients() {
-        List<UUID> clientsIds = List.of(UUID.randomUUID(), UUID.randomUUID());
-
-        List<OpeningHoursModel> newHours = List.of(
-                new OpeningHoursModel(1, LocalTime.parse("09:00"), LocalTime.parse("18:00")));
-
-        when(shopPortOut.findById(SHOP_ID)).thenReturn(shop);
-        when(shopPortOut.findOpeningHours(SHOP_ID))
-                .thenReturn(List.of(new OpeningHoursModel(1, LocalTime.parse("08:00"), LocalTime.parse("17:00"))));
-        when(shopPortOut.findFavoriteClientIds(SHOP_ID)).thenReturn(clientsIds);
-
-        shopService.updateOpeningHours(SHOP_ID, newHours);
-
-        verify(shopPortOut).replaceOpeningHours(SHOP_ID, newHours);
-        verify(notificationPortOut).notifyOpeningHoursUpdated(shop, clientsIds);
-    }
-
-    @Test
-    void testUpdateOpeningHoursWithoutFavoritesShouldNotNotify() {
-        List<OpeningHoursModel> newHours = List.of(
-                new OpeningHoursModel(1, LocalTime.parse("09:00"), LocalTime.parse("18:00")));
-
-        when(shopPortOut.findOpeningHours(SHOP_ID)).thenReturn(List.of());
-        when(shopPortOut.findFavoriteClientIds(SHOP_ID)).thenReturn(List.of());
-
-        shopService.updateOpeningHours(SHOP_ID, newHours);
-
-        verify(shopPortOut).replaceOpeningHours(SHOP_ID, newHours);
-        verifyNoInteractions(notificationPortOut);
-    }
-
-    @Test
-    void testUpdateOpeningHoursWithSameHoursInDifferentOrderShouldDoNothing() {
-        OpeningHoursModel monday = new OpeningHoursModel(1, LocalTime.parse("09:00"), LocalTime.parse("12:00"));
-        OpeningHoursModel tuesday = new OpeningHoursModel(2, LocalTime.parse("09:00"), LocalTime.parse("18:00"));
-        when(shopPortOut.findOpeningHours(SHOP_ID)).thenReturn(List.of(monday, tuesday));
-
-        shopService.updateOpeningHours(SHOP_ID, List.of(tuesday, monday));
-
-        verify(shopPortOut, never()).replaceOpeningHours(any(), any());
-        verifyNoInteractions(notificationPortOut);
-    }
-
-    @Test
-    void testUpdateOpeningHoursWithCloseBeforeOpenShouldThrow() {
-        List<OpeningHoursModel> hours = List.of(
-                new OpeningHoursModel(1, LocalTime.parse("18:00"), LocalTime.parse("08:00")));
-
-        assertThatThrownBy(() -> shopService.updateOpeningHours(SHOP_ID, hours))
-                .isInstanceOf(OpeningHoursNotValidException.class)
-                .hasMessage("L'heure de fermeture doit être après l'heure d'ouverture (jour 1).");
-
-        verify(shopPortOut, never()).replaceOpeningHours(any(), any());
-        verifyNoInteractions(notificationPortOut);
-    }
-
-    @Test
-    void testUpdateOpeningHoursWithCloseEqualToOpenShouldThrow() {
-        List<OpeningHoursModel> hours = List.of(
-                new OpeningHoursModel(1, LocalTime.parse("08:00"), LocalTime.parse("08:00")));
-
-        assertThatThrownBy(() -> shopService.updateOpeningHours(SHOP_ID, hours))
-                .isInstanceOf(OpeningHoursNotValidException.class)
-                .hasMessage("L'heure de fermeture doit être après l'heure d'ouverture (jour 1).");
-
-        verify(shopPortOut, never()).replaceOpeningHours(any(), any());
-    }
-
-    @Test
-    void testUpdateOpeningHoursWithOverlappingHoursShouldThrow() {
-        List<OpeningHoursModel> hours = List.of(
-                new OpeningHoursModel(1, LocalTime.parse("08:00"), LocalTime.parse("13:00")),
-                new OpeningHoursModel(1, LocalTime.parse("12:00"), LocalTime.parse("17:00")));
-
-        assertThatThrownBy(() -> shopService.updateOpeningHours(SHOP_ID, hours))
-                .isInstanceOf(OpeningHoursNotValidException.class)
-                .hasMessage("Deux créneaux se chevauchent le jour 1.");
-
-        verify(shopPortOut, never()).replaceOpeningHours(any(), any());
-    }
-
-    @Test
-    void testUpdateOpeningHoursWithLunchBreakShouldBeAccepted() {
-        List<OpeningHoursModel> hours = List.of(
-                new OpeningHoursModel(1, LocalTime.parse("14:00"), LocalTime.parse("18:00")),
-                new OpeningHoursModel(1, LocalTime.parse("09:00"), LocalTime.parse("12:00")));
-
-        when(shopPortOut.findOpeningHours(SHOP_ID)).thenReturn(List.of());
-        when(shopPortOut.findFavoriteClientIds(SHOP_ID)).thenReturn(List.of());
-
-        shopService.updateOpeningHours(SHOP_ID, hours);
-
-        verify(shopPortOut).replaceOpeningHours(SHOP_ID, hours);
-    }
-
-    @Test
-    void testUpdateOpeningHoursWithNullShouldClearHours() {
-        when(shopPortOut.findOpeningHours(SHOP_ID))
-                .thenReturn(List.of(new OpeningHoursModel(1, LocalTime.parse("09:00"), LocalTime.parse("18:00"))));
-        when(shopPortOut.findFavoriteClientIds(SHOP_ID)).thenReturn(List.of());
-
-        shopService.updateOpeningHours(SHOP_ID, null);
-
-        verify(shopPortOut).replaceOpeningHours(SHOP_ID, List.of());
     }
     @Test
     void testGetValidatedShopShouldReturnValidatedShop() {

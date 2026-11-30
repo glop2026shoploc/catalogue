@@ -1,11 +1,8 @@
 package com.glop.catalogue.domain.port.out;
 
-import com.glop.catalogue.domain.model.shop.OpeningHoursModel;
 import com.glop.catalogue.domain.model.shop.ShopModel;
 import com.glop.catalogue.domain.model.shop.ShopStatus;
 
-import java.util.List;
-import java.util.Optional;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -25,10 +22,6 @@ public interface ShopPortOut {
     void addToFavorite(UUID shopId, UUID clientId);
 
     boolean exists(UUID shopId);
-
-    List<OpeningHoursModel> findOpeningHours(UUID shopId);
-
-    void replaceOpeningHours(UUID shopId, List<OpeningHoursModel> openingHours);
 
     List<UUID> findFavoriteClientIds(UUID shopId);
 

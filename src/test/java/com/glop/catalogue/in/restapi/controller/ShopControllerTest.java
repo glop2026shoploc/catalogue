@@ -218,7 +218,7 @@ class ShopControllerTest extends ControllerTest {
                 .andExpect(status().isNoContent());
 
         ArgumentCaptor<List<OpeningHoursModel>> captor = ArgumentCaptor.captor();
-        verify(shopPortIn).updateOpeningHours(eq(SHOP_ID), captor.capture());
+        verify(openingHoursPortIn).updateOpeningHours(eq(SHOP_ID), captor.capture());
         assertThat(captor.getValue())
                 .containsExactly(new OpeningHoursModel(1, LocalTime.of(9, 0), LocalTime.of(18, 0)));
     }
@@ -231,7 +231,7 @@ class ShopControllerTest extends ControllerTest {
                 .contentType(MediaType.APPLICATION_JSON).content(VALID_HOURS)))
                 .hasRootCauseInstanceOf(AccessDeniedException.class);
 
-        verifyNoInteractions(shopPortIn);
+        verifyNoInteractions(openingHoursPortIn);
     }
 
     @Test
@@ -242,14 +242,14 @@ class ShopControllerTest extends ControllerTest {
                 .contentType(MediaType.APPLICATION_JSON).content(VALID_HOURS)))
                 .hasRootCauseInstanceOf(AccessDeniedException.class);
 
-        verifyNoInteractions(shopPortIn);
+        verifyNoInteractions(openingHoursPortIn);
     }
 
     @Test
     void testUpdateOpeningHoursWithInvalidHoursShouldReturn400() throws Exception {
         authenticateAs(SHOP_ID, "OWNER");
         doThrow(new OpeningHoursNotValidException("Deux créneaux se chevauchent le jour 1."))
-                .when(shopPortIn).updateOpeningHours(eq(SHOP_ID), any());
+                .when(openingHoursPortIn).updateOpeningHours(eq(SHOP_ID), any());
 
         mockMvc.perform(put("/shops/{id}/opening-hours", SHOP_ID)
                         .contentType(MediaType.APPLICATION_JSON).content(VALID_HOURS))
@@ -266,7 +266,7 @@ class ShopControllerTest extends ControllerTest {
                         .content(VALID_HOURS.replace("\"dayOfWeek\":1", "\"dayOfWeek\":8")))
                 .andExpect(status().isBadRequest());
 
-        verifyNoInteractions(shopPortIn);
+        verifyNoInteractions(openingHoursPortIn);
     }
 
     @Test
