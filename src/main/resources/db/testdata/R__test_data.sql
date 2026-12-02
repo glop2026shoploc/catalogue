@@ -17,22 +17,16 @@ VALUES ('00000000-0000-0000-0000-000000000301', 'rue de la République', '12', N
        ('00000000-0000-0000-0000-000000000305', 'rue des Lilas', '2', NULL, '00000000-0000-0000-0000-000000000101', 50.6300, 3.0700)
 ON CONFLICT DO NOTHING;
 
-INSERT INTO shop (shop_id, name, siret_number, status, address_id)
-VALUES ('00000000-0000-0000-0000-000000000401', 'Au Bon Pain', '10000000000011', 'VALIDATED', '00000000-0000-0000-0000-000000000301'),
-       ('00000000-0000-0000-0000-000000000402', 'Le Café du Marché', '10000000000029', 'VALIDATED', '00000000-0000-0000-0000-000000000302'),
-       ('00000000-0000-0000-0000-000000000403', 'Librairie des Tilleuls', '10000000000037', 'VALIDATED', '00000000-0000-0000-0000-000000000303'),
-       ('00000000-0000-0000-0000-000000000404', 'La Fournée du Moulin', '10000000000045', 'VALIDATED', '00000000-0000-0000-0000-000000000304'),
-       ('00000000-0000-0000-0000-000000000405', 'Commerce en attente', '10000000000052', 'WAITING', '00000000-0000-0000-0000-000000000305') -- ne doit jamais être listé
-ON CONFLICT DO NOTHING;
-
-INSERT INTO shop_category (shop_id, category_id)
-SELECT link.shop_id, category.category_id
-FROM (VALUES ('00000000-0000-0000-0000-000000000401'::uuid, 'Boulangerie'),
-             ('00000000-0000-0000-0000-000000000402'::uuid, 'Café'),
-             ('00000000-0000-0000-0000-000000000403'::uuid, 'Librairie'),
-             ('00000000-0000-0000-0000-000000000404'::uuid, 'Boulangerie')) AS link (shop_id, category_name)
-         JOIN category ON category.name = link.category_name
-ON CONFLICT DO NOTHING;
+INSERT INTO shop (shop_id, name, siret_number, status, address_id, category_id)
+SELECT s.shop_id, s.name, s.siret, s.status, s.address_id, c.category_id
+FROM (VALUES ('00000000-0000-0000-0000-000000000401'::uuid, 'Au Bon Pain', '10000000000011', 'VALIDATED', '00000000-0000-0000-0000-000000000301'::uuid, 'Boulangerie'),
+             ('00000000-0000-0000-0000-000000000402'::uuid, 'Le Café du Marché', '10000000000029', 'VALIDATED', '00000000-0000-0000-0000-000000000302'::uuid, 'Café'),
+             ('00000000-0000-0000-0000-000000000403'::uuid, 'Librairie des Tilleuls', '10000000000037', 'VALIDATED', '00000000-0000-0000-0000-000000000303'::uuid, 'Librairie'),
+             ('00000000-0000-0000-0000-000000000404'::uuid, 'La Fournée du Moulin', '10000000000045', 'VALIDATED', '00000000-0000-0000-0000-000000000304'::uuid, 'Boulangerie'),
+             ('00000000-0000-0000-0000-000000000405'::uuid, 'Commerce en attente', '10000000000052', 'WAITING', '00000000-0000-0000-0000-000000000305'::uuid, 'Boulangerie') -- ne doit jamais être listé
+     ) AS s (shop_id, name, siret, status, address_id, category_name)
+         JOIN category c ON c.name = s.category_name
+    ON CONFLICT DO NOTHING;
 
 -- ---------------------------------------------------------
 --  Lille 
@@ -50,10 +44,11 @@ VALUES ('00000000-0000-0000-0000-000000000411', 'Meert', '10000000000101', 'VALI
        ('00000000-0000-0000-0000-000000000413', 'Le Furet du Nord', '10000000000103', 'VALIDATED', '00000000-0000-0000-0000-000000000313')
 ON CONFLICT DO NOTHING;
 
-INSERT INTO shop_category (shop_id, category_id)
-SELECT link.shop_id, category.category_id
-FROM (VALUES ('00000000-0000-0000-0000-000000000411'::uuid, 'Boulangerie'),
-             ('00000000-0000-0000-0000-000000000412'::uuid, 'Café'),
-             ('00000000-0000-0000-0000-000000000413'::uuid, 'Librairie')) AS link (shop_id, category_name)
-         JOIN category ON category.name = link.category_name
-ON CONFLICT DO NOTHING;
+INSERT INTO shop (shop_id, name, siret_number, status, address_id, category_id)
+SELECT s.shop_id, s.name, s.siret, s.status, s.address_id, c.category_id
+FROM (VALUES ('00000000-0000-0000-0000-000000000411'::uuid, 'Meert', '10000000000101', 'VALIDATED', '00000000-0000-0000-0000-000000000311'::uuid, 'Boulangerie'),
+             ('00000000-0000-0000-0000-000000000412'::uuid, 'Notting Hill Coffee', '10000000000102', 'VALIDATED', '00000000-0000-0000-0000-000000000312'::uuid, 'Café'),
+             ('00000000-0000-0000-0000-000000000413'::uuid, 'Le Furet du Nord', '10000000000103', 'VALIDATED', '00000000-0000-0000-0000-000000000313'::uuid, 'Librairie')
+     ) AS s (shop_id, name, siret, status, address_id, category_name)
+         JOIN category c ON c.name = s.category_name
+    ON CONFLICT DO NOTHING;

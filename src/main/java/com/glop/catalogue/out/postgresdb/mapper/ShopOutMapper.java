@@ -3,9 +3,7 @@ package com.glop.catalogue.out.postgresdb.mapper;
 import com.glop.catalogue.domain.model.shop.CategoryModel;
 import com.glop.catalogue.domain.model.shop.OpeningHoursModel;
 import com.glop.catalogue.domain.model.shop.ProductModel;
-import com.glop.catalogue.domain.model.shop.ShopAddressModel;
 import com.glop.catalogue.domain.model.shop.ShopModel;
-import com.glop.catalogue.out.postgresdb.entity.AddressEntity;
 import com.glop.catalogue.out.postgresdb.entity.CategoryEntity;
 import com.glop.catalogue.out.postgresdb.entity.OpeningHoursEntity;
 import com.glop.catalogue.out.postgresdb.entity.ProductEntity;
@@ -16,6 +14,9 @@ import org.mapstruct.Mapping;
 import org.mapstruct.ReportingPolicy;
 
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
 @Mapper(
         componentModel = "spring",
         unmappedTargetPolicy = ReportingPolicy.ERROR,
@@ -30,16 +31,11 @@ public interface ShopOutMapper {
 
     List<ShopModel> toShopModels(List<ShopEntity> shopEntities);
 
-    ShopAddressModel toShopAddressModel(AddressEntity addressEntity);
-
     /** Les catégories sont rattachées par l'adapter. */
     @Mapping(target = "shopId", ignore = true)
     @Mapping(target = "siretNumber", source = "siret")
     @Mapping(target = "category", ignore = true)
     ShopEntity toShopEntity(ShopModel shopModel);
-
-    @Mapping(target = "addressId", ignore = true)
-    AddressEntity toAddressEntity(ShopAddressModel addressModel);
 
     CategoryModel toCategoryModel(CategoryEntity categoryEntity);
 

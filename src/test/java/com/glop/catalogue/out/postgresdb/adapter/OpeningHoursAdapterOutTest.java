@@ -3,6 +3,7 @@ package com.glop.catalogue.out.postgresdb.adapter;
 import com.glop.catalogue.domain.model.shop.OpeningHoursModel;
 import com.glop.catalogue.out.postgresdb.entity.OpeningHoursEntity;
 import com.glop.catalogue.out.postgresdb.entity.ShopEntity;
+import com.glop.catalogue.out.postgresdb.mapper.AddressOutMapperImpl;
 import com.glop.catalogue.out.postgresdb.mapper.ShopOutMapperImpl;
 import com.glop.catalogue.out.postgresdb.repository.OpeningHoursRepository;
 import com.glop.catalogue.out.postgresdb.repository.ShopRepository;
@@ -34,7 +35,7 @@ class OpeningHoursAdapterOutTest {
 
     @BeforeEach
     void setUp() {
-        adapter = new OpeningHoursAdapterOut(openingHoursRepository, new ShopOutMapperImpl(), shopRepository);
+        adapter = new OpeningHoursAdapterOut(openingHoursRepository, new ShopOutMapperImpl(new AddressOutMapperImpl()), shopRepository);
     }
 
     @Test

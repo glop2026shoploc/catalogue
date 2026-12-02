@@ -43,7 +43,6 @@ public class ShopController {
             @RequestParam(required = false) @Parameter(description = "Identifiant de catégorie") UUID categoryId) {
         return shopInMapper.toShopPayloads(shopPortIn.findValidatedShops(categoryId));
     }
-}
 
     @GetMapping("/{shopId}")
     @Operation(summary = "Donne la fiche d'un commerce validé")
@@ -92,7 +91,7 @@ public class ShopController {
     }
 
     /** GET /shops?cityId=(la ville de l'utilisateur) */
-    @GetMapping
+    @GetMapping(params = "cityId")
     @Operation(summary = "Liste les commerces validés d'une ville, triés par nom, avec les favoris du client connecté")
     public List<ShopPayload> listByCity(@AuthenticationPrincipal AuthenticatedUser user, @RequestParam UUID cityId) {
         UUID clientId = user == null ? null : user.clientId();

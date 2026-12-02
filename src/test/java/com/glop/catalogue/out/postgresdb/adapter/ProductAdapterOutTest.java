@@ -2,6 +2,7 @@ package com.glop.catalogue.out.postgresdb.adapter;
 
 import com.glop.catalogue.domain.model.shop.ProductModel;
 import com.glop.catalogue.out.postgresdb.entity.ProductEntity;
+import com.glop.catalogue.out.postgresdb.mapper.AddressOutMapperImpl;
 import com.glop.catalogue.out.postgresdb.mapper.ShopOutMapperImpl;
 import com.glop.catalogue.out.postgresdb.repository.ProductRepository;
 import org.junit.jupiter.api.Test;
@@ -32,7 +33,7 @@ class ProductAdapterOutTest {
         product.setPrice(new BigDecimal("1.20"));
         product.setEarnedPoints(3);
         when(productRepository.findByShopShopId(shopId)).thenReturn(List.of(product));
-        ProductAdapterOut adapter = new ProductAdapterOut(productRepository, new ShopOutMapperImpl());
+        ProductAdapterOut adapter = new ProductAdapterOut(productRepository, new ShopOutMapperImpl(new AddressOutMapperImpl()));
 
         List<ProductModel> result = adapter.findByShopId(shopId);
 

@@ -1,5 +1,6 @@
 package com.glop.catalogue;
 
+import io.jsonwebtoken.Jwts;
 import io.restassured.RestAssured;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -9,13 +10,20 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.ActiveProfiles;
+import org.testcontainers.shaded.com.google.common.net.HttpHeaders;
 
+import javax.crypto.SecretKey;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Date;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.*;
 
+@ActiveProfiles("test")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import(TestcontainersConfiguration.class)
 class ShopFilterIntegrationTest {
@@ -24,6 +32,20 @@ class ShopFilterIntegrationTest {
 
     @Autowired
     JdbcTemplate jdbc;
+
+    @Autowired
+    private SecretKey jwtKey;
+
+    private String token() {
+        return Jwts.builder()
+                .subject("test@test.fr")
+                .claim("userId", UUID.randomUUID().toString())
+                .claim("role", "CLIENT")
+                .issuedAt(new Date())
+                .expiration(Date.from(Instant.now().plus(Duration.ofMinutes(5))))
+                .signWith(jwtKey)
+                .compact();
+    }
 
     private final UUID bakeryId = UUID.randomUUID();
     private final UUID pressId = UUID.randomUUID();
@@ -75,7 +97,8 @@ class ShopFilterIntegrationTest {
 
     @Test
     void shouldReturnOnlyValidatedShops() {
-        given().when().get("/shops")
+        given().header(HttpHeaders.AUTHORIZATION, "Bearer " + token())
+                .when().get("/shops")
                 .then().statusCode(200)
                 .body("name", hasItems("Chez Paul", "Le Kiosque", "Boulangerie Alpha"))
                 .body("name", not(hasItems("Commerce en attente", "Commerce rejeté")));
@@ -83,7 +106,8 @@ class ShopFilterIntegrationTest {
 
     @Test
     void shouldFilterShopsByCategoryId() {
-        given().queryParam("categoryId", bakeryId)
+        given().header(HttpHeaders.AUTHORIZATION, "Bearer " + token())
+                .queryParam("categoryId", bakeryId)
                 .when().get("/shops")
                 .then().statusCode(200)
                 .body("$", hasSize(2))
@@ -94,7 +118,8 @@ class ShopFilterIntegrationTest {
 
     @Test
     void shouldSortFilteredShopsByName() {
-        given().queryParam("categoryId", bakeryId)
+        given().header(HttpHeaders.AUTHORIZATION, "Bearer " + token())
+                .queryParam("categoryId", bakeryId)
                 .when().get("/shops")
                 .then().statusCode(200)
                 .body("name", contains("Boulangerie Alpha", "Chez Paul"));
@@ -102,7 +127,8 @@ class ShopFilterIntegrationTest {
 
     @Test
     void shouldReturnFullAddressIncludingComplementAndCityId() {
-        given().queryParam("categoryId", bakeryId)
+        given().header(HttpHeaders.AUTHORIZATION, "Bearer " + token())
+                .queryParam("categoryId", bakeryId)
                 .when().get("/shops")
                 .then().statusCode(200)
                 .body("find { it.name == 'Boulangerie Alpha' }.address.road", equalTo("rue des Fours"))
@@ -113,7 +139,8 @@ class ShopFilterIntegrationTest {
 
     @Test
     void shouldReturnEmptyListForCategoryWithoutValidatedShops() {
-        given().queryParam("categoryId", UUID.randomUUID())
+        given().header(HttpHeaders.AUTHORIZATION, "Bearer " + token())
+                .queryParam("categoryId", UUID.randomUUID())
                 .when().get("/shops")
                 .then().statusCode(200)
                 .body("$", empty());

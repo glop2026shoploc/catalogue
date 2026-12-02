@@ -249,7 +249,6 @@ class ShopControllerTest extends ControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("La catégorie demandée n'existe pas."));
     }
-}
 
     /** Tests générés par IA **/
     @Test

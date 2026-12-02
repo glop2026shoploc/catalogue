@@ -18,7 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @ActiveProfiles("test")
 @SpringBootTest
-@Import(TestcontainersConfiguration.class)
+@Import({TestcontainersConfiguration.class, DataFactory.class})
 class ClientFavoriteShopDataRepositoryTest {
 
     @Autowired
@@ -30,17 +30,12 @@ class ClientFavoriteShopDataRepositoryTest {
     @Autowired
     private ProductRepository productRepository;
 
+    @Autowired
+    private DataFactory dataFactory;
+
     @Test
     void testShouldSaveAndFindOpeningHoursAndProductsOfShop() {
-        AddressEntity address = new AddressEntity();
-        address.setRoad("place du Général de Gaulle");
-        address.setCityId(UUID.randomUUID());
-        ShopEntity shop = new ShopEntity();
-        shop.setName("Café du Marché");
-        shop.setSiretNumber("98765432100019");
-        shop.setStatus(ShopStatus.VALIDATED);
-        shop.setAddress(address);
-        shop = shopRepository.save(shop);
+        ShopEntity shop = dataFactory.createShopEntity();
         UUID shopId = shop.getShopId();
 
         OpeningHoursEntity hours = new OpeningHoursEntity();
