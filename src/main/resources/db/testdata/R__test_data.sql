@@ -57,3 +57,25 @@ FROM (VALUES ('00000000-0000-0000-0000-000000000411'::uuid, 'Boulangerie'),
              ('00000000-0000-0000-0000-000000000413'::uuid, 'Librairie')) AS link (shop_id, category_name)
          JOIN category ON category.name = link.category_name
 ON CONFLICT DO NOTHING;
+
+-- ---------------------------------------------------------
+--  Produits
+-- ---------------------------------------------------------
+
+INSERT INTO product_type (name)
+VALUES ('Pâtisserie'),
+       ('Viennoiserie'),
+       ('Confiserie'),
+       ('Boisson')
+ON CONFLICT DO NOTHING;
+
+-- Meert (Lille) : un produit en rupture et un à stock faible pour tester le panier
+INSERT INTO product (product_id, name, quantity, price, points_price, earned_points, product_type, shop_id)
+VALUES ('00000000-0000-0000-0000-000000000501', 'Gaufre fourrée à la vanille de Madagascar', 50, 3.20, 30, 0, 'Pâtisserie', '00000000-0000-0000-0000-000000000411'),
+       ('00000000-0000-0000-0000-000000000502', 'Coffret de 6 gaufres vanille', 20, 18.50, 180, 5, 'Pâtisserie', '00000000-0000-0000-0000-000000000411'),
+       ('00000000-0000-0000-0000-000000000503', 'Gaufre spéculoos', 30, 3.40, NULL, 0, 'Pâtisserie', '00000000-0000-0000-0000-000000000411'),
+       ('00000000-0000-0000-0000-000000000504', 'Merveilleux au chocolat', 12, 4.80, 45, 0, 'Pâtisserie', '00000000-0000-0000-0000-000000000411'),
+       ('00000000-0000-0000-0000-000000000505', 'Croissant pur beurre', 3, 1.60, NULL, 0, 'Viennoiserie', '00000000-0000-0000-0000-000000000411'),
+       ('00000000-0000-0000-0000-000000000506', 'Ballotin de chocolats 250 g', 0, 24.00, 240, 10, 'Confiserie', '00000000-0000-0000-0000-000000000411'),
+       ('00000000-0000-0000-0000-000000000507', 'Chocolat chaud à l''ancienne', 40, 5.50, 50, 0, 'Boisson', '00000000-0000-0000-0000-000000000411')
+ON CONFLICT DO NOTHING;
