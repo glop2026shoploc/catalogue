@@ -11,10 +11,12 @@ import com.glop.catalogue.domain.model.shop.ShopAddressModel;
 import com.glop.catalogue.domain.model.shop.ShopModel;
 import com.glop.catalogue.domain.model.shop.ShopStatus;
 import com.glop.catalogue.domain.port.in.CategoryPortIn;
+import com.glop.catalogue.domain.port.in.ImagePortIn;
 import com.glop.catalogue.domain.port.in.OpeningHoursPortIn;
 import com.glop.catalogue.domain.port.in.ProductPortIn;
 import com.glop.catalogue.domain.port.in.ShopPortIn;
 import com.glop.catalogue.in.restapi.config.error.GlobalControllerExceptionHandler;
+import com.glop.catalogue.in.restapi.mapper.ProductInMapper;
 import com.glop.catalogue.in.restapi.mapper.ShopInMapperImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -79,6 +81,8 @@ class ShopControllerTest extends ControllerTest {
     private OpeningHoursPortIn openingHoursPortIn;
     @Mock
     private ProductPortIn productPortIn;
+    @Mock
+    private ImagePortIn imagePortIn;
     private MockMvc mockMvc;
 
     @BeforeEach
@@ -86,7 +90,7 @@ class ShopControllerTest extends ControllerTest {
         ShopInMapperImpl mapper = new ShopInMapperImpl();
         mockMvc = MockMvcBuilders
                 .standaloneSetup(new ShopController(shopPortIn, mapper), new CategoryController(categoryPortIn, mapper),
-                        new OpeningHoursController(openingHoursPortIn, mapper), new ProductController(productPortIn, mapper))
+                        new OpeningHoursController(openingHoursPortIn, mapper), new ProductController(productPortIn, new ProductInMapper(mapper, imagePortIn)))
                 .setControllerAdvice(new GlobalControllerExceptionHandler())
                 .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
                 .build();
@@ -304,14 +308,17 @@ class ShopControllerTest extends ControllerTest {
     @Test
     void testListProductsShouldReturnProducts() throws Exception {
         when(productPortIn.listProducts(SHOP_ID))
-                .thenReturn(List.of(new ProductModel(UUID.randomUUID(), "Croissant", 0, new BigDecimal("1.20"), null, 3)));
+                .thenReturn(List.of(new ProductModel(UUID.randomUUID(), "Croissant", 0, new BigDecimal("1.20"), null, 3, "abc.webp")));
+        when(imagePortIn.getDownloadUrl("abc.webp")).thenReturn(java.net.URI.create("http://garage/images/abc.webp").toURL());
 
         mockMvc.perform(get("/shops/" + SHOP_ID + "/products"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].name").value("Croissant"))
                 .andExpect(jsonPath("$[0].price").value(1.2))
                 .andExpect(jsonPath("$[0].pointsPrice").value(org.hamcrest.Matchers.nullValue()))
-                .andExpect(jsonPath("$[0].earnedPoints").value(3));
+                .andExpect(jsonPath("$[0].earnedPoints").value(3))
+                .andExpect(jsonPath("$[0].imageUrl").value("http://garage/images/abc.webp"))
+                .andExpect(jsonPath("$[0].imageId").doesNotExist());
     }
 
     @Test

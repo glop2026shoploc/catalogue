@@ -36,6 +36,6 @@ class ProductAdapterOutTest {
 
         List<ProductModel> result = adapter.findByShopId(shopId);
 
-        assertThat(result).containsExactly(new ProductModel(productId, "Croissant", 0, new BigDecimal("1.20"), null, 3));
+        assertThat(result).containsExactly(new ProductModel(productId, "Croissant", 0, new BigDecimal("1.20"), null, 3, null));
     }
 }
