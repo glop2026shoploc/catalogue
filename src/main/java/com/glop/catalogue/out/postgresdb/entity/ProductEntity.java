@@ -34,6 +34,10 @@ public class ProductEntity {
     @Column(name = "earned_points", nullable = false)
     private Integer earnedPoints;
 
+    /** Identifiant de la photo dans Garage, null si le produit n'en a pas. */
+    @Column(name = "image_id", length = 100)
+    private String imageId;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "product_type", nullable = false)
     private ProductTypeEntity productType;

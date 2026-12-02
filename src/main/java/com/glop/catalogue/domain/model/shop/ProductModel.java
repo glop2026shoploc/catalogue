@@ -19,4 +19,6 @@ public class ProductModel {
     private BigDecimal price;
     private Integer pointsPrice;
     private Integer earnedPoints;
+    /** Identifiant de la photo dans Garage, null si aucune. */
+    private String imageId;
 }

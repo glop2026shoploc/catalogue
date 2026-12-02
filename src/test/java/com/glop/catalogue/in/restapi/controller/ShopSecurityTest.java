@@ -77,6 +77,35 @@ class ShopSecurityTest {
                 .statusCode(403);
     }
 
+    @Test
+    void clientCannotChangeAProductPhoto() {
+        given()
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token("CLIENT"))
+                .multiPart("file", "gaufre.png", new byte[]{1}, "image/png")
+        .when()
+                .put("/shops/" + UUID.randomUUID() + "/products/" + UUID.randomUUID() + "/image")
+        .then()
+                .statusCode(403);
+    }
+
+    @Test
+    void merchantCannotChangeThePhotoOfAnotherShop() {
+        String merchantOfAnotherShop = Jwts.builder()
+                .subject("commercant@test.fr")
+                .claim("role", "MERCHANT")
+                .claim("shopId", UUID.randomUUID().toString())
+                .signWith(jwtKey)
+                .compact();
+
+        given()
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + merchantOfAnotherShop)
+                .multiPart("file", "gaufre.png", new byte[]{1}, "image/png")
+        .when()
+                .put("/shops/" + UUID.randomUUID() + "/products/" + UUID.randomUUID() + "/image")
+        .then()
+                .statusCode(403);
+    }
+
     private String token(String role) {
         return Jwts.builder()
                 .subject("test@test.fr")

@@ -7,4 +7,8 @@ import java.util.UUID;
 
 public interface ProductPortOut {
     List<ProductModel> findByShopId(UUID shopId);
+
+    boolean existsInShop(UUID productId, UUID shopId);
+
+    void updateImage(UUID productId, String imageId);
 }

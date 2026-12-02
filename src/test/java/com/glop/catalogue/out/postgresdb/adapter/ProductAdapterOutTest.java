@@ -11,9 +11,13 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -36,6 +40,40 @@ class ProductAdapterOutTest {
 
         List<ProductModel> result = adapter.findByShopId(shopId);
 
-        assertThat(result).containsExactly(new ProductModel(productId, "Croissant", 0, new BigDecimal("1.20"), null, 3));
+        assertThat(result).containsExactly(new ProductModel(productId, "Croissant", 0, new BigDecimal("1.20"), null, 3, null));
+    }
+
+    @Test
+    void testExistsInShopShouldAskTheRepository() {
+        UUID productId = UUID.randomUUID();
+        UUID shopId = UUID.randomUUID();
+        when(productRepository.existsByProductIdAndShopShopId(productId, shopId)).thenReturn(true);
+        ProductAdapterOut adapter = new ProductAdapterOut(productRepository, new ShopOutMapperImpl());
+
+        assertThat(adapter.existsInShop(productId, shopId)).isTrue();
+    }
+
+    @Test
+    void testUpdateImageShouldSaveTheImageIdOnTheProduct() {
+        ProductEntity product = new ProductEntity();
+        UUID productId = UUID.randomUUID();
+        when(productRepository.findById(productId)).thenReturn(Optional.of(product));
+        ProductAdapterOut adapter = new ProductAdapterOut(productRepository, new ShopOutMapperImpl());
+
+        adapter.updateImage(productId, "abc.webp");
+
+        assertThat(product.getImageId()).isEqualTo("abc.webp");
+        verify(productRepository).save(product);
+    }
+
+    @Test
+    void testUpdateImageShouldDoNothingForUnknownProduct() {
+        UUID productId = UUID.randomUUID();
+        when(productRepository.findById(productId)).thenReturn(Optional.empty());
+        ProductAdapterOut adapter = new ProductAdapterOut(productRepository, new ShopOutMapperImpl());
+
+        adapter.updateImage(productId, "abc.webp");
+
+        verify(productRepository, never()).save(any());
     }
 }
