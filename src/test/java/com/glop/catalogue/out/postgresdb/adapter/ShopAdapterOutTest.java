@@ -20,16 +20,19 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class ShopAdapterOutTest {
     private static final UUID CATEGORY_ID = UUID.randomUUID();
     private static final UUID CITY_ID = UUID.randomUUID();
+    private static final UUID SHOP_ID = UUID.randomUUID();
 
     @Mock
     private ShopRepository shopRepository;
@@ -39,6 +42,7 @@ class ShopAdapterOutTest {
 
     @Mock
     private CategoryRepository categoryRepository;
+
     private ShopAdapterOut adapter;
 
     @BeforeEach
@@ -90,6 +94,17 @@ class ShopAdapterOutTest {
 
         verifyNoInteractions(categoryRepository);
         assertThat(created.getCategoryIds()).isEmpty();
+    }
+
+    @Test
+    void testFindFavoriteClientIdsShouldReturnClientsIds() {
+        UUID client1 = UUID.randomUUID();
+        UUID client2 = UUID.randomUUID();
+        when(clientShopFavoriteRepository.findAllByShop_ShopId(SHOP_ID)).thenReturn(List.of(
+                new ClientShopFavoriteEntity(null, null, client1),
+                new ClientShopFavoriteEntity(null, null, client2)));
+
+        assertThat(adapter.findFavoriteClientIds(SHOP_ID)).containsExactly(client1, client2);
     }
 
     @Test
@@ -152,7 +167,7 @@ class ShopAdapterOutTest {
     void testFindFavoriteShopIdsShouldAskRepository() {
         UUID clientId = UUID.randomUUID();
         UUID shopId = UUID.randomUUID();
-        when(clientShopFavoriteRepository.findShopIdsByClientId(clientId)).thenReturn(java.util.Set.of(shopId));
+        when(clientShopFavoriteRepository.findShopIdsByClientId(clientId)).thenReturn(Set.of(shopId));
 
         assertThat(adapter.findFavoriteShopIds(clientId)).containsExactly(shopId);
     }
@@ -165,12 +180,12 @@ class ShopAdapterOutTest {
         ShopEntity shopEntity = new ShopEntity();
         shopEntity.setShopId(shopId);
         when(shopRepository.findById(any())).thenReturn(Optional.of(shopEntity));
+
         adapter.addToFavorite(shopId, clientId);
 
         verify(clientShopFavoriteRepository).save(argThat(fav ->
                 fav.getClientId().equals(clientId)
                         && fav.getShop().getShopId().equals(shopId)));
-
     }
 
     @Test

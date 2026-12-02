@@ -31,6 +31,8 @@ public interface ShopInMapper {
 
     List<CategoryPayload> toCategoryPayloads(List<CategoryModel> categoryModels);
 
+    List<OpeningHoursModel> toOpeningHoursModels(List<OpeningHoursPayload> payloads);
+
     List<OpeningHoursPayload> toOpeningHoursPayloads(List<OpeningHoursModel> openingHoursModels);
 
     List<ProductPayload> toProductPayloads(List<ProductModel> productModels);

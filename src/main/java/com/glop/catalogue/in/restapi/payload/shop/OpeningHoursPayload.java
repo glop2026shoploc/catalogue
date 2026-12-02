@@ -1,17 +1,29 @@
 package com.glop.catalogue.in.restapi.payload.shop;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
 import java.time.LocalTime;
 
 @Data
-@Schema(name = "OpeningHours", description = "Créneau d'ouverture d'un commerce")
+@Schema(name = "OpeningHours", description = "Heures d'ouverture du commerce")
 public class OpeningHoursPayload {
+    @NotNull
+    @Min(1)
+    @Max(7)
     @Schema(description = "1 = lundi, 7 = dimanche", example = "1")
     private Integer dayOfWeek;
-    @Schema(type = "string", example = "08:00:00")
+
+    @NotNull
+    @Schema(type = "string", example = "09:00")
     private LocalTime openTime;
-    @Schema(type = "string", example = "12:30:00")
+
+    @NotNull
+    @Schema(type = "string", example = "18:30")
     private LocalTime closeTime;
+
 }

@@ -7,14 +7,12 @@ import com.glop.catalogue.in.restapi.mapper.ShopInMapper;
 import com.glop.catalogue.in.restapi.payload.shop.ShopCreationPayload;
 import com.glop.catalogue.in.restapi.payload.shop.ShopPayload;
 import io.swagger.v3.oas.annotations.Operation;
-import jakarta.annotation.security.RolesAllowed;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -79,7 +77,8 @@ public class ShopController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Mettre un magasin en favoris")
     @PreAuthorize("hasRole('CLIENT')")
-    public void updateFavorite(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable(name = "id") UUID shopId, @RequestParam(name = "isFavorite")boolean isFavorite ){
+    public void updateFavorite(@AuthenticationPrincipal AuthenticatedUser user,
+                              @PathVariable(name = "id") UUID shopId, @RequestParam(name = "isFavorite")boolean isFavorite ) {
         shopPortIn.addOrRemoveClientFavoriteShop(shopId, isFavorite,user.clientId());
     }
 

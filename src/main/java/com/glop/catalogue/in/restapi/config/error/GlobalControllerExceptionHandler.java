@@ -2,6 +2,7 @@ package com.glop.catalogue.in.restapi.config.error;
 
 import com.glop.catalogue.domain.config.exception.AskedErrorException;
 import com.glop.catalogue.domain.config.exception.ShopAlreadyExistsException;
+import com.glop.catalogue.domain.config.exception.OpeningHoursNotValidException;
 import com.glop.catalogue.domain.config.exception.ShopNotFoundException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -31,7 +32,7 @@ public class GlobalControllerExceptionHandler {
         return new ResponseEntity<>(ErrorResponse.builder().message(ex.getMessage()).build(), HttpStatus.NOT_FOUND);
     }
 
-    /** Données en double en base (ex : même SIRET envoyé deux fois en même temps) */    
+    /** Données en double en base (ex : même SIRET envoyé deux fois en même temps) */
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ErrorResponse> handleDuplicateData(DataIntegrityViolationException ex) {
         return new ResponseEntity<>(ErrorResponse.builder().message("Donnée en conflit avec une donnée existante.").build(), HttpStatus.CONFLICT);
@@ -44,5 +45,10 @@ public class GlobalControllerExceptionHandler {
                 .reduce((first, second) -> first + ", " + second)
                 .orElse("Requête invalide.");
         return new ResponseEntity<>(ErrorResponse.builder().message(message).build(), HttpStatus.BAD_REQUEST);
+    }
+
+    @ExceptionHandler(OpeningHoursNotValidException.class)
+    public ResponseEntity<ErrorResponse> handleOpeningHoursNotValid(OpeningHoursNotValidException ex) {
+        return new ResponseEntity<>(ErrorResponse.builder().message(ex.getMessage()).build(), HttpStatus.BAD_REQUEST);
     }
 }

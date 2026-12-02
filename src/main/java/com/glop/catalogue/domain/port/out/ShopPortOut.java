@@ -23,6 +23,8 @@ public interface ShopPortOut {
 
     boolean exists(UUID shopId);
 
+    List<UUID> findFavoriteClientIds(UUID shopId);
+
     void removeFavorite(UUID shopId, UUID clientId);
 
     /** Identifiants des commerces mis en favori par le client. */

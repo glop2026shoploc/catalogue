@@ -12,6 +12,7 @@ import com.glop.catalogue.out.postgresdb.repository.ShopRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -45,11 +46,6 @@ public class ShopAdapterOut implements ShopPortOut {
     }
 
     @Override
-    public ShopModel findById(UUID shopId) {
-        return shopOutMapper.toShopModel(shopRepository.findByShopId(shopId));
-    }
-
-    @Override
     public ShopModel updateStatus(UUID shopId, ShopStatus status) {
         ShopEntity entity = shopRepository.findByShopId(shopId);
         entity.setStatus(status);
@@ -71,6 +67,11 @@ public class ShopAdapterOut implements ShopPortOut {
     }
 
     @Override
+    public ShopModel findById(UUID shopId) {
+        return shopOutMapper.toShopModel(shopRepository.findByShopId(shopId));
+    }
+
+    @Override
     public List<ShopModel> findByStatusAndCity(ShopStatus status, UUID cityId) {
         return shopOutMapper.toShopModels(shopRepository.findByStatusAndAddressCityIdOrderByNameAsc(status, cityId));
     }
@@ -84,4 +85,14 @@ public class ShopAdapterOut implements ShopPortOut {
     public Set<UUID> findFavoriteShopIds(UUID clientId) {
         return clientShopFavoriteRepository.findShopIdsByClientId(clientId);
     }
+
+    @Override
+    public List<UUID> findFavoriteClientIds(UUID shopId) {
+        List<UUID> clientIds = new ArrayList<>();
+        for (ClientShopFavoriteEntity favorite : clientShopFavoriteRepository.findAllByShop_ShopId(shopId)) {
+            clientIds.add(favorite.getClientId());
+        }
+        return clientIds;
+    }
+
 }

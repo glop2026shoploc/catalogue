@@ -50,4 +50,11 @@ public interface ShopOutMapper {
     default List<UUID> toCategoryIds(Set<CategoryEntity> categories) {
         return categories == null ? List.of() : categories.stream().map(CategoryEntity::getCategoryId).toList();
     }
+
+    @Mapping(target = "openingHoursId", ignore = true)
+    @Mapping(target = "shop", ignore = true)
+    OpeningHoursEntity toOpeningHoursEntity(OpeningHoursModel openingHoursModel);
+
+    OpeningHoursModel toOpeningHoursModel(OpeningHoursEntity openingHoursEntity);
+
 }
