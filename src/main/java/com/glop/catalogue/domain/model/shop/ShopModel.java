@@ -18,4 +18,5 @@ public class ShopModel {
     private CategoryModel category;
     private ShopAddressModel address;
     private ShopStatus status;
+    private boolean favorite;
 }

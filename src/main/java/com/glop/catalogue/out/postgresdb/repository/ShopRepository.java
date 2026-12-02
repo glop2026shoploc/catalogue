@@ -1,6 +1,8 @@
 package com.glop.catalogue.out.postgresdb.repository;
 
+import com.glop.catalogue.domain.model.shop.ShopStatus;
 import com.glop.catalogue.out.postgresdb.entity.ShopEntity;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.EntityGraph;
 import com.glop.catalogue.domain.model.shop.ShopStatus;
@@ -16,4 +18,11 @@ public interface ShopRepository extends JpaRepository<ShopEntity, UUID> {
 
     @EntityGraph(attributePaths = {"address", "category"})
     List<ShopEntity> findByStatusAndCategory_CategoryIdOrderByNameAsc(ShopStatus status, UUID categoryId);
+
+    List<ShopEntity> findByStatus(ShopStatus status);
+
+    ShopEntity findByShopId(UUID shopId);
+
+    @EntityGraph(attributePaths = {"address", "categories"})
+    List<ShopEntity> findByStatusAndAddressCityIdOrderByNameAsc(ShopStatus status, UUID cityId);
 }

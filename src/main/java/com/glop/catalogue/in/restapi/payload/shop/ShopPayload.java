@@ -28,4 +28,6 @@ public class ShopPayload {
     @NotNull
     @Schema(description = "Statut de validation", example = "VALIDATED", requiredMode = Schema.RequiredMode.REQUIRED)
     private ShopStatus status;
+    @Schema(description = "Vrai si le commerce est dans les favoris du client connecté")
+    private boolean favorite;
 }

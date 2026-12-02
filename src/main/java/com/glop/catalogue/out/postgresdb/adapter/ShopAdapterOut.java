@@ -1,22 +1,30 @@
 package com.glop.catalogue.out.postgresdb.adapter;
 
 import com.glop.catalogue.domain.model.shop.ShopModel;
+import com.glop.catalogue.domain.model.shop.ShopStatus;
 import com.glop.catalogue.domain.port.out.ShopPortOut;
+import com.glop.catalogue.out.postgresdb.entity.ClientShopFavoriteEntity;
 import com.glop.catalogue.out.postgresdb.entity.ShopEntity;
 import com.glop.catalogue.out.postgresdb.mapper.ShopOutMapper;
 import com.glop.catalogue.out.postgresdb.repository.CategoryRepository;
+import com.glop.catalogue.out.postgresdb.repository.ClientShopFavoriteRepository;
 import com.glop.catalogue.out.postgresdb.repository.ShopRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import com.glop.catalogue.domain.model.shop.ShopStatus;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 @Component
 @RequiredArgsConstructor
 public class ShopAdapterOut implements ShopPortOut {
     private final ShopRepository shopRepository;
+    private final ClientShopFavoriteRepository clientShopFavoriteRepository;
     private final CategoryRepository categoryRepository;
     private final ShopOutMapper shopOutMapper;
 
@@ -42,4 +50,60 @@ public class ShopAdapterOut implements ShopPortOut {
         return shopOutMapper.toShopModels(shopRepository.findByStatusAndCategory_CategoryIdOrderByNameAsc(
                 ShopStatus.VALIDATED, categoryId));
     }
+
+    @Override
+    public List<ShopModel> findByStatus(ShopStatus status) {
+        return shopOutMapper.toShopModels(shopRepository.findByStatus(status));
+    }
+
+    @Override
+    public ShopModel updateStatus(UUID shopId, ShopStatus status) {
+        ShopEntity entity = shopRepository.findByShopId(shopId);
+        entity.setStatus(status);
+        return shopOutMapper.toShopModel(shopRepository.save(entity));
+    }
+
+    @Override
+    public void addToFavorite(UUID shopId, UUID clientId) {
+        ClientShopFavoriteEntity clientShopFavoriteEntity = new ClientShopFavoriteEntity();
+        clientShopFavoriteEntity.setClientId(clientId);
+        clientShopFavoriteEntity.setShop(shopRepository.findById(shopId).get());
+        clientShopFavoriteRepository.save(clientShopFavoriteEntity);
+    }
+
+
+    @Override
+    public boolean exists(UUID shopId) {
+        return shopRepository.existsById(shopId);
+    }
+
+    @Override
+    public ShopModel findById(UUID shopId) {
+        return shopOutMapper.toShopModel(shopRepository.findByShopId(shopId));
+    }
+
+    @Override
+    public List<ShopModel> findByStatusAndCity(ShopStatus status, UUID cityId) {
+        return shopOutMapper.toShopModels(shopRepository.findByStatusAndAddressCityIdOrderByNameAsc(status, cityId));
+    }
+
+    @Override
+    public void removeFavorite(UUID shopId, UUID clientId) {
+        clientShopFavoriteRepository.deleteByClientIdAndShop_ShopId(clientId,shopId);
+    }
+
+    @Override
+    public Set<UUID> findFavoriteShopIds(UUID clientId) {
+        return clientShopFavoriteRepository.findShopIdsByClientId(clientId);
+    }
+
+    @Override
+    public List<UUID> findFavoriteClientIds(UUID shopId) {
+        List<UUID> clientIds = new ArrayList<>();
+        for (ClientShopFavoriteEntity favorite : clientShopFavoriteRepository.findAllByShop_ShopId(shopId)) {
+            clientIds.add(favorite.getClientId());
+        }
+        return clientIds;
+    }
+
 }
