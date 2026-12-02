@@ -8,4 +8,6 @@ import java.util.UUID;
 
 public interface ProductRepository extends JpaRepository<ProductEntity, UUID> {
     List<ProductEntity> findByShopShopId(UUID shopId);
+
+    boolean existsByProductIdAndShopShopId(UUID productId, UUID shopId);
 }

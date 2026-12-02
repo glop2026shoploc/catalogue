@@ -20,4 +20,17 @@ public class ProductAdapterOut implements ProductPortOut {
     public List<ProductModel> findByShopId(UUID shopId) {
         return shopOutMapper.toProductModels(productRepository.findByShopShopId(shopId));
     }
+
+    @Override
+    public boolean existsInShop(UUID productId, UUID shopId) {
+        return productRepository.existsByProductIdAndShopShopId(productId, shopId);
+    }
+
+    @Override
+    public void updateImage(UUID productId, String imageId) {
+        productRepository.findById(productId).ifPresent(product -> {
+            product.setImageId(imageId);
+            productRepository.save(product);
+        });
+    }
 }

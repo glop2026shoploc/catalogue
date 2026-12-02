@@ -35,5 +35,6 @@ public interface ShopInMapper {
 
     List<OpeningHoursPayload> toOpeningHoursPayloads(List<OpeningHoursModel> openingHoursModels);
 
-    List<ProductPayload> toProductPayloads(List<ProductModel> productModels);
+    @Mapping(target = "imageUrl", ignore = true)
+    ProductPayload toProductPayload(ProductModel productModel);
 }
