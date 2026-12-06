@@ -47,3 +47,5 @@ garage:
     bucket: active
 app:
     secret-key: ${APP_SECRET_KEY:}
+    # Adresse du catalogue vue par le navigateur (liens des photos produits)
+    public-url: ${CATALOGUE_PUBLIC_URL:http://localhost:8085/api/catalogue}

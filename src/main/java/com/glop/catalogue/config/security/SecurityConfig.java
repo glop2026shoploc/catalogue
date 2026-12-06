@@ -64,6 +64,7 @@ public class SecurityConfig {
                         .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
                         // Formulaire d'inscription commerçant (avant connexion)
                         .requestMatchers(HttpMethod.GET, "/categories").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/images/*").permitAll()
                         // Appel service-à-service depuis users lors de l'inscription commerçant
                         .requestMatchers(HttpMethod.POST, "/shops").hasRole(SERVICE_ROLE)
                         .anyRequest().authenticated())
