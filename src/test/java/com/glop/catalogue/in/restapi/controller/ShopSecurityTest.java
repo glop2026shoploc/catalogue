@@ -78,6 +78,16 @@ class ShopSecurityTest {
     }
 
     @Test
+    void productPhotoIsReadableWithoutToken() {
+        given()
+                .redirects().follow(false)
+        .when()
+                .get("/images/abc.webp")
+        .then()
+                .statusCode(302);
+    }
+
+    @Test
     void clientCannotChangeAProductPhoto() {
         given()
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + token("CLIENT"))

@@ -11,7 +11,6 @@ import com.glop.catalogue.domain.model.shop.ShopAddressModel;
 import com.glop.catalogue.domain.model.shop.ShopModel;
 import com.glop.catalogue.domain.model.shop.ShopStatus;
 import com.glop.catalogue.domain.port.in.CategoryPortIn;
-import com.glop.catalogue.domain.port.in.ImagePortIn;
 import com.glop.catalogue.domain.port.in.OpeningHoursPortIn;
 import com.glop.catalogue.domain.port.in.ProductPortIn;
 import com.glop.catalogue.domain.port.in.ShopPortIn;
@@ -82,8 +81,6 @@ class ShopControllerTest extends ControllerTest {
     private OpeningHoursPortIn openingHoursPortIn;
     @Mock
     private ProductPortIn productPortIn;
-    @Mock
-    private ImagePortIn imagePortIn;
     private MockMvc mockMvc;
 
     @BeforeEach
@@ -91,7 +88,7 @@ class ShopControllerTest extends ControllerTest {
         ShopInMapperImpl mapper = new ShopInMapperImpl();
         mockMvc = MockMvcBuilders
                 .standaloneSetup(new ShopController(shopPortIn, mapper), new CategoryController(categoryPortIn, mapper),
-                        new OpeningHoursController(openingHoursPortIn, mapper), new ProductController(productPortIn, new ProductInMapper(mapper, imagePortIn)))
+                        new OpeningHoursController(openingHoursPortIn, mapper), new ProductController(productPortIn, new ProductInMapper(mapper, "http://catalogue.test/api/catalogue")))
                 .setControllerAdvice(new GlobalControllerExceptionHandler())
                 .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
                 .build();
@@ -199,11 +196,10 @@ class ShopControllerTest extends ControllerTest {
         UUID productId = UUID.randomUUID();
         MockMultipartFile photo = new MockMultipartFile("file", "gaufre.webp", "image/webp", new byte[10]);
         when(productPortIn.updateImage(eq(SHOP_ID), eq(productId), any(), eq(10L), eq("image/webp"))).thenReturn("abc.webp");
-        when(imagePortIn.getDownloadUrl("abc.webp")).thenReturn(java.net.URI.create("http://garage/images/abc.webp").toURL());
 
         mockMvc.perform(multipart(HttpMethod.PUT, "/shops/" + SHOP_ID + "/products/" + productId + "/image").file(photo))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.imageUrl").value("http://garage/images/abc.webp"));
+                .andExpect(jsonPath("$.imageUrl").value("http://catalogue.test/api/catalogue/images/abc.webp"));
     }
 
     @Test
@@ -224,7 +220,6 @@ class ShopControllerTest extends ControllerTest {
         UUID productId = UUID.randomUUID();
         MockMultipartFile photo = new MockMultipartFile("file", "gaufre.png", "image/png", new byte[10]);
         when(productPortIn.updateImage(eq(SHOP_ID), eq(productId), any(), eq(10L), eq("image/png"))).thenReturn("abc.png");
-        when(imagePortIn.getDownloadUrl("abc.png")).thenReturn(java.net.URI.create("http://garage/images/abc.png").toURL());
 
         mockMvc.perform(multipart(HttpMethod.PUT, "/shops/" + SHOP_ID + "/products/" + productId + "/image").file(photo))
                 .andExpect(status().isOk());
@@ -347,7 +342,6 @@ class ShopControllerTest extends ControllerTest {
     void testListProductsShouldReturnProducts() throws Exception {
         when(productPortIn.listProducts(SHOP_ID))
                 .thenReturn(List.of(new ProductModel(UUID.randomUUID(), "Croissant", 0, new BigDecimal("1.20"), null, 3, "abc.webp")));
-        when(imagePortIn.getDownloadUrl("abc.webp")).thenReturn(java.net.URI.create("http://garage/images/abc.webp").toURL());
 
         mockMvc.perform(get("/shops/" + SHOP_ID + "/products"))
                 .andExpect(status().isOk())
@@ -355,7 +349,7 @@ class ShopControllerTest extends ControllerTest {
                 .andExpect(jsonPath("$[0].price").value(1.2))
                 .andExpect(jsonPath("$[0].pointsPrice").value(org.hamcrest.Matchers.nullValue()))
                 .andExpect(jsonPath("$[0].earnedPoints").value(3))
-                .andExpect(jsonPath("$[0].imageUrl").value("http://garage/images/abc.webp"))
+                .andExpect(jsonPath("$[0].imageUrl").value("http://catalogue.test/api/catalogue/images/abc.webp"))
                 .andExpect(jsonPath("$[0].imageId").doesNotExist());
     }
 
