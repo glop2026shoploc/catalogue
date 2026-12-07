@@ -15,6 +15,7 @@ import com.glop.catalogue.domain.port.in.OpeningHoursPortIn;
 import com.glop.catalogue.domain.port.in.ProductPortIn;
 import com.glop.catalogue.domain.port.in.ShopPortIn;
 import com.glop.catalogue.in.restapi.config.error.GlobalControllerExceptionHandler;
+import com.glop.catalogue.in.restapi.mapper.ProductInMapper;
 import com.glop.catalogue.in.restapi.mapper.ShopInMapperImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -28,6 +29,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.access.AccessDeniedException;
@@ -86,7 +88,7 @@ class ShopControllerTest extends ControllerTest {
         ShopInMapperImpl mapper = new ShopInMapperImpl();
         mockMvc = MockMvcBuilders
                 .standaloneSetup(new ShopController(shopPortIn, mapper), new CategoryController(categoryPortIn, mapper),
-                        new OpeningHoursController(openingHoursPortIn, mapper), new ProductController(productPortIn, mapper))
+                        new OpeningHoursController(openingHoursPortIn, mapper), new ProductController(productPortIn, new ProductInMapper(mapper, "http://catalogue.test/api/catalogue")))
                 .setControllerAdvice(new GlobalControllerExceptionHandler())
                 .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
                 .build();
@@ -186,6 +188,41 @@ class ShopControllerTest extends ControllerTest {
                 .andExpect(status().isCreated());
 
         verify(shopPortIn).uploadDocument(eq(SHOP_ID), any(), eq(10L), eq("application/pdf"));
+    }
+
+    @Test
+    void testUpdateProductImageAsMerchantOfTheShopShouldReturnTheLink() throws Exception {
+        authenticateAs(SHOP_ID, "OWNER");
+        UUID productId = UUID.randomUUID();
+        MockMultipartFile photo = new MockMultipartFile("file", "gaufre.webp", "image/webp", new byte[10]);
+        when(productPortIn.updateImage(eq(SHOP_ID), eq(productId), any(), eq(10L), eq("image/webp"))).thenReturn("abc.webp");
+
+        mockMvc.perform(multipart(HttpMethod.PUT, "/shops/" + SHOP_ID + "/products/" + productId + "/image").file(photo))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.imageUrl").value("http://catalogue.test/api/catalogue/images/abc.webp"));
+    }
+
+    @Test
+    void testUpdateProductImageAsMerchantOfAnotherShopShouldReturn403() throws Exception {
+        authenticateAs(UUID.randomUUID(), "OWNER");
+        MockMultipartFile photo = new MockMultipartFile("file", "gaufre.webp", "image/webp", new byte[10]);
+
+        mockMvc.perform(multipart(HttpMethod.PUT, "/shops/" + SHOP_ID + "/products/" + UUID.randomUUID() + "/image").file(photo))
+                .andExpect(status().isForbidden());
+        verify(productPortIn, never()).updateImage(any(), any(), any(), anyLong(), any());
+    }
+
+    @Test
+    void testUpdateProductImageAsAdminShouldBeAllowed() throws Exception {
+        AuthenticatedUser admin = new AuthenticatedUser("admin@test.fr", UUID.randomUUID(), null, "ADMIN", null, null, null, null);
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(admin, null, List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))));
+        UUID productId = UUID.randomUUID();
+        MockMultipartFile photo = new MockMultipartFile("file", "gaufre.png", "image/png", new byte[10]);
+        when(productPortIn.updateImage(eq(SHOP_ID), eq(productId), any(), eq(10L), eq("image/png"))).thenReturn("abc.png");
+
+        mockMvc.perform(multipart(HttpMethod.PUT, "/shops/" + SHOP_ID + "/products/" + productId + "/image").file(photo))
+                .andExpect(status().isOk());
     }
 
     @Test
@@ -304,14 +341,16 @@ class ShopControllerTest extends ControllerTest {
     @Test
     void testListProductsShouldReturnProducts() throws Exception {
         when(productPortIn.listProducts(SHOP_ID))
-                .thenReturn(List.of(new ProductModel(UUID.randomUUID(), "Croissant", 0, new BigDecimal("1.20"), null, 3)));
+                .thenReturn(List.of(new ProductModel(UUID.randomUUID(), "Croissant", 0, new BigDecimal("1.20"), null, 3, "abc.webp")));
 
         mockMvc.perform(get("/shops/" + SHOP_ID + "/products"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].name").value("Croissant"))
                 .andExpect(jsonPath("$[0].price").value(1.2))
                 .andExpect(jsonPath("$[0].pointsPrice").value(org.hamcrest.Matchers.nullValue()))
-                .andExpect(jsonPath("$[0].earnedPoints").value(3));
+                .andExpect(jsonPath("$[0].earnedPoints").value(3))
+                .andExpect(jsonPath("$[0].imageUrl").value("http://catalogue.test/api/catalogue/images/abc.webp"))
+                .andExpect(jsonPath("$[0].imageId").doesNotExist());
     }
 
     @Test

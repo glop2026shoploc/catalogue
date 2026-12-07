@@ -20,4 +20,6 @@ public class ProductPayload {
     private Integer pointsPrice;
     @Schema(description = "Points gagnés à l'achat", example = "0")
     private Integer earnedPoints;
+    @Schema(description = "Lien vers la photo du produit, null s'il n'en a pas")
+    private String imageUrl;
 }
