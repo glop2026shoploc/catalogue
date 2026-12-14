@@ -1,6 +1,7 @@
 package com.glop.catalogue.in.restapi.controller;
 
 import com.glop.catalogue.TestcontainersConfiguration;
+import com.glop.catalogue.domain.port.out.FileStorage;
 import io.jsonwebtoken.Jwts;
 import io.restassured.RestAssured;
 import org.junit.jupiter.api.BeforeEach;
@@ -11,14 +12,18 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import javax.crypto.SecretKey;
+import java.io.ByteArrayInputStream;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Date;
+import java.util.Optional;
 import java.util.UUID;
 
 import static io.restassured.RestAssured.given;
+import static org.mockito.Mockito.when;
 
 @ActiveProfiles("test")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -30,6 +35,10 @@ class ShopSecurityTest {
 
     @Autowired
     private SecretKey jwtKey;
+
+    // Pas de Garage pendant les tests : le stockage des photos est simulé
+    @MockitoBean
+    private FileStorage fileStorage;
 
     @BeforeEach
     void setUp() {
@@ -79,12 +88,15 @@ class ShopSecurityTest {
 
     @Test
     void productPhotoIsReadableWithoutToken() {
+        when(fileStorage.download("images/abc.webp"))
+                .thenReturn(Optional.of(new ByteArrayInputStream(new byte[]{1, 2, 3})));
+
         given()
-                .redirects().follow(false)
         .when()
                 .get("/images/abc.webp")
         .then()
-                .statusCode(302);
+                .statusCode(200)
+                .contentType("image/webp");
     }
 
     @Test
