@@ -9,6 +9,7 @@ import java.io.InputStream;
 import java.net.URL;
 import java.time.Duration;
 import java.util.List;
+import java.util.Optional;
 
 @Component
 @RequiredArgsConstructor
@@ -28,5 +29,15 @@ public class GarageFileStorageAdapter implements FileStorage {
     @Override
     public List<String> list(String prefix) {
         return garageRepository.list(prefix);
+    }
+
+    @Override
+    public Optional<InputStream> download(String filePath) {
+        return garageRepository.download(filePath);
+    }
+
+    @Override
+    public boolean exists(String filePath) {
+        return garageRepository.exists(filePath);
     }
 }

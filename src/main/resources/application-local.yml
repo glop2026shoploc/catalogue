@@ -35,7 +35,6 @@ spring:
 
     flyway:
         enabled: true
-        locations: classpath:db/migration,classpath:db/testdata
         baseline-on-migrate: true
         baseline-version: 0
         validate-on-migrate: true

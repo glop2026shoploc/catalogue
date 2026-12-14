@@ -1,5 +1,10 @@
 -- =========================================================
---  Données de test — chargées UNIQUEMENT avec le profil "local"
+--  Contenu du site — chargé dans TOUS les environnements (dev, Docker, serveur)
+--  (spring.flyway.locations dans application.yml).
+--  Ce qui doit apparaître sur le site va ici. Les comptes, commandes et autres
+--  données pour tester vont dans db/testdata (profil "local" uniquement).
+--  Script répétable : Flyway le rejoue quand son contenu change ;
+--  ON CONFLICT DO NOTHING évite les doublons (pour modifier une ligne existante, ajouter un UPDATE).
 -- =========================================================
 
 
@@ -79,3 +84,16 @@ VALUES ('00000000-0000-0000-0000-000000000501', 'Gaufre fourrée à la vanille d
        ('00000000-0000-0000-0000-000000000506', 'Ballotin de chocolats 250 g', 0, 24.00, 240, 10, 'Confiserie', '00000000-0000-0000-0000-000000000411'),
        ('00000000-0000-0000-0000-000000000507', 'Chocolat chaud à l''ancienne', 40, 5.50, 50, 0, 'Boisson', '00000000-0000-0000-0000-000000000411')
 ON CONFLICT DO NOTHING;
+
+-- Photos des produits Meert. Les fichiers sont dans src/main/resources/images :
+-- ResourceImageLoader les envoie dans Garage au démarrage. Une photo ajoutée par le commerçant n'est pas remplacée.
+UPDATE product p
+SET image_id = v.image_id
+FROM (VALUES ('00000000-0000-0000-0000-000000000501'::uuid, 'gaufre-vanille.jpg'),
+             ('00000000-0000-0000-0000-000000000502'::uuid, 'coffret-gaufres.jpg'),
+             ('00000000-0000-0000-0000-000000000504'::uuid, 'merveilleux-chocolat.jpg'),
+             ('00000000-0000-0000-0000-000000000505'::uuid, 'croissant.jpg'),
+             ('00000000-0000-0000-0000-000000000506'::uuid, 'ballotin-chocolats.jpg'),
+             ('00000000-0000-0000-0000-000000000507'::uuid, 'chocolat-chaud.jpg')) AS v (product_id, image_id)
+WHERE p.product_id = v.product_id
+  AND p.image_id IS NULL;
