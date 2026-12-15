@@ -3,6 +3,8 @@ server:
     servlet:
         context-path: /api/catalogue
 spring:
+    config:
+        import: optional:file:.env[.properties]
     servlet:
         multipart:
             max-file-size: 200MB
@@ -29,7 +31,10 @@ spring:
 
     flyway:
         enabled: true
-        locations: classpath:db/migration
+        # db/data : contenu du site, chargé partout. db/testdata (comptes, commandes de test) : profil local seulement
+        locations: classpath:db/migration,classpath:db/data
+        # Un script répétable supprimé ou déplacé ne bloque pas le démarrage
+        ignore-migration-patterns: "*:missing,*:future"
         baseline-on-migrate: true
         baseline-version: 0
         validate-on-migrate: true
@@ -50,3 +55,7 @@ garage:
     secret-key: ${GARAGE_SECRET_KEY:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}
     region-name: garage
     bucket: active
+app:
+    secret-key: ${APP_SECRET_KEY:}
+    # Adresse du catalogue vue par le navigateur (liens des photos produits)
+    public-url: ${CATALOGUE_PUBLIC_URL:http://localhost:8085/api/catalogue}

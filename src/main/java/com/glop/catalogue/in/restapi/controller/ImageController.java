@@ -9,6 +9,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import lombok.RequiredArgsConstructor;
+import org.springframework.core.io.InputStreamResource;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -17,7 +19,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.net.URI;
+import java.time.Duration;
 
 @RestController
 @RequiredArgsConstructor
@@ -45,14 +47,19 @@ public class ImageController {
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Get an image (redirects to a temporary URL)")
+    @Operation(summary = "Get an image")
     @ApiResponses({
-            @ApiResponse(responseCode = "302", description = "Redirect to the image"),
+            @ApiResponse(responseCode = "200", description = "The image"),
+            @ApiResponse(responseCode = "404", description = "Unknown image"),
             @ApiResponse(responseCode = "500", description = "Something went wrong...",
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
     })
-    public ResponseEntity<Void> get(@PathVariable String id) {
-        URI location = URI.create(imagePortIn.getDownloadUrl(id).toString());
-        return ResponseEntity.status(HttpStatus.FOUND).location(location).build();
+    public ResponseEntity<InputStreamResource> get(@PathVariable String id) {
+        return imagePortIn.open(id)
+                .map(image -> ResponseEntity.ok()
+                        .contentType(MediaType.parseMediaType(image.contentType()))
+                        .cacheControl(CacheControl.maxAge(Duration.ofDays(1)).cachePublic())
+                        .body(new InputStreamResource(image.content())))
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 }

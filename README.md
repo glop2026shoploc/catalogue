@@ -17,7 +17,9 @@ Microservice **catalogue produits** du projet glop — Spring Boot (Java 21) + P
 - [Lancer l'application en local](#lancer-lapplication-en-local)
 - [Arrêter](#arrêter)
 - [Base de données](#base-de-données)
+- [Données](#données)
 - [Configuration](#configuration)
+- [Photos des produits](#photos-des-produits)
 - [Tests et build](#tests-et-build)
 - [Docker et CI](#docker-et-ci)
 - [Avec les autres microservices](#avec-les-autres-microservices)
@@ -53,6 +55,7 @@ Maven n'a pas besoin d'être installé : utiliser `./mvnw` (ou `mvnw.cmd` sous W
 ```bash
 git clone https://github.com/glop2026shoploc/catalogue.git
 cd catalogue
+cp .env.example .env         # puis compléter APP_SECRET_KEY (voir Configuration)
 # Pas besoin de docker compose up -d qui démarre PostgreSQL car nous avons la dépendance spring compose
 ./mvnw spring-boot:run      # démarre l'application
 ```
@@ -85,7 +88,7 @@ docker compose up -d
 ./mvnw spring-boot:run
 ```
 
-**Ce que ça fait :** compile le code et démarre Spring Boot sur le port **8085**. Au démarrage, l'application se connecte à la base et **Flyway** applique les migrations SQL manquantes (`src/main/resources/db/migration`).
+**Ce que ça fait :** compile le code et démarre Spring Boot sur le port **8085**. Au démarrage, l'application se connecte à la base et **Flyway** applique les migrations SQL manquantes et charge les données (voir [Données](#données)).
 
 ### 3. Vérifier
 
@@ -123,28 +126,71 @@ docker compose exec catalogue-db psql -U catalogue -d catalogue
 
 ---
 
+## Données
+
+Flyway lit trois dossiers de `src/main/resources/db/` (scripts répétables `R__…sql` pour les données : rejoués quand leur contenu change, `ON CONFLICT DO NOTHING` contre les doublons) :
+
+| Dossier | Contenu | Chargé |
+|---|---|---|
+| `migration` | structure de la base (`V…sql`, jamais modifiés après merge) | partout |
+| `data` | **contenu du site** : catégories, commerces (Lille, Ville Imaginaire), produits de Meert et leurs photos (`image_id`) | partout : dev, Docker, serveur |
+| `testdata` | **données pour tester** : rien pour l'instant | en dev seulement (profil `local`) |
+
+Règle : « ça doit apparaître sur le site ? » → `data`. « c'est pour tester ? » → `testdata`. Pour modifier une ligne déjà chargée, ajouter un `UPDATE` dans le script (un `INSERT` existant n'est pas rejoué sur une ligne qui existe).
+
+Les photos référencées par `image_id` sont dans `src/main/resources/images/` : voir [Photos des produits](#photos-des-produits).
+
+---
+
 ## Configuration
 
-Fichier `src/main/resources/application.yml` (ou `.properties`). Les valeurs sont écrites ainsi :
+L'application lit un fichier **`.env`** à la racine du repo (`spring.config.import: optional:file:.env`). Il n'est **jamais commité** : le créer à partir du modèle.
 
-```yaml
-spring:
-  datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5436/catalogue}
-    username: ${SPRING_DATASOURCE_USERNAME:catalogue}
-    password: ${SPRING_DATASOURCE_PASSWORD:catalogue}
-server:
-  port: 8085
+```bash
+cp .env.example .env
 ```
 
-`${VARIABLE:valeur}` = « la variable d'environnement si elle existe, sinon la valeur par défaut ».
+| Variable | Rôle | En dev |
+|---|---|---|
+| `APP_SECRET_KEY` | clé de signature des JWT, **la même** dans users, catalogue, commande et fidelity (32 caractères minimum) | obligatoire |
+| `spring.profiles.active=local` | active le profil `local` (RabbitMQ en local) | à mettre |
+| `DB_URL`, `DB_USER`, `DB_PASSWORD` | connexion à la base | inutile : `spring-boot-docker-compose` se connecte à la base du `compose.yaml` |
+| `GARAGE_ENDPOINT`, `GARAGE_ACCESS_KEY`, `GARAGE_SECRET_KEY` | stockage S3 des photos | valeurs par défaut = Garage du `compose.yaml` |
+| `CATALOGUE_PUBLIC_URL` | adresse du catalogue vue par le navigateur, pour les liens des photos | `http://localhost:8085/api/catalogue` par défaut ; sur le serveur : URL publique de la gateway |
+| `RABBITMQ_HOST`, `RABBITMQ_PORT`, `RABBITMQ_USER`, `RABBITMQ_PASSWORD` | RabbitMQ (profil `local`) | valeurs par défaut = RabbitMQ du `compose.yaml` |
 
-| Où tourne l'app | Valeurs utilisées |
+`${VARIABLE:valeur}` dans `application.yml` = « la variable si elle existe, sinon la valeur par défaut ».
+
+| Où tourne l'app | Configuration utilisée |
 |---|---|
-| IDE / `./mvnw` | valeurs par défaut → base du `compose.yaml` |
-| Docker (glop-infra, prod) | variables `SPRING_DATASOURCE_*` et `SERVER_PORT=8080` définies dans `glop-infra/catalogue/docker-compose.yml` |
+| IDE / `./mvnw` | `.env` du repo + valeurs par défaut de `application.yml` (et `application-local.yml` avec le profil `local`) |
+| Docker (glop-infra, serveur) | variables du `glop-infra/catalogue/docker-compose.yml` et de son `.env` ; pas de profil `local` |
 
 Le code ne change jamais d'un environnement à l'autre : seules les variables changent.
+
+---
+
+## Photos des produits
+
+Les photos sont stockées dans **Garage** (stockage S3) et servies par le catalogue : le navigateur charge `GET /api/catalogue/images/{id}`, le catalogue lit la photo dans Garage et la renvoie. Garage n'est jamais exposé au navigateur.
+
+| Origine de la photo | Comment elle arrive dans Garage |
+|---|---|
+| Ajoutée par un commerçant depuis le front | `PUT /shops/{shopId}/products/{productId}/image` (JPEG, PNG ou WebP, 4 Mo max), identifiant `<uuid>.jpg` |
+| **Livrée avec le code** | fichier de `src/main/resources/images/`, envoyé dans Garage au démarrage par `ResourceImageLoader` (dans tous les environnements) |
+
+**Ajouter une photo livrée avec le code :**
+
+1. déposer le fichier dans `src/main/resources/images/` (JPEG, PNG ou WebP, 1200 px max, nom en minuscules sans espaces, ex. `tarte-citron.jpg`) ;
+2. la relier au produit dans le `UPDATE product ... SET image_id` de `src/main/resources/db/data/R__site_data.sql` (le nom du fichier est l'identifiant) ;
+3. merger : la photo part dans l'image Docker et apparaît en dev, dans glop-infra et sur le serveur.
+
+Une photo déjà présente dans Garage n'est pas renvoyée : pour **changer** une photo, lui donner un nouveau nom (les navigateurs la gardent aussi un jour en cache). Si Garage est arrêté au démarrage, le catalogue démarre quand même, sans charger les photos (redémarrer le catalogue une fois Garage lancé).
+
+| Où | Garage |
+|---|---|
+| Dev | conteneur `garage` du `compose.yaml` (S3 `localhost:3900`, interface web http://localhost:3909), démarré automatiquement |
+| glop-infra / serveur | conteneur `catalogue-garage`, sur le réseau privé du catalogue, sans port ouvert |
 
 ---
 
@@ -156,8 +202,7 @@ Le code ne change jamais d'un environnement à l'autre : seules les variables ch
 | `./mvnw clean package` | compile + tests + crée le jar dans `target/` |
 | `./mvnw clean package -DskipTests` | crée le jar sans lancer les tests |
 
-Les tests d'intégration (`@SpringBootTest`) ont besoin d'une base PostgreSQL :
-- **avec Testcontainers** : un PostgreSQL temporaire est lancé automatiquement (Docker doit tourner) ;
+Les tests d'intégration (`@SpringBootTest`) lancent PostgreSQL et RabbitMQ temporaires avec **Testcontainers** : Docker doit tourner. Avec le profil `test`, la base part vide (`db/migration` seulement) et les photos ne sont pas envoyées dans Garage.
 
 
 ---
@@ -250,8 +295,8 @@ Ainsi nous ne devons nous occuper que de configurer les objets néscéssaire.
 
 #### Configuration 
 
-Pour configurer garage on utilise le fichier garage.toml. 
-Voici le détail de chaque propriétés : 
+Pour configurer garage on utilise le fichier `garage/config/garage.toml` (dev). glop-infra a son propre `catalogue/garage.toml`, sans secrets : `GARAGE_RPC_SECRET` vient de son `.env`.
+Voici le détail de chaque propriété du fichier de dev : 
 
 | Propriété                       | Description                                                                                                              | Valeurs                                                         |
 |---------------------------------|--------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------|
@@ -328,7 +373,7 @@ Ensuite on va utiliser ces properties pour créer nos Beans :
     }
   ```
   
-Maintenant que les beans sont créer on va pouvoir créer `GarageRepository` pour dialoguer avec Garage. On peut aussi utiliser S3Presigner pour récupérer des liens à durée de vie limitée.
+Maintenant que les beans sont créés, `GarageRepository` dialogue avec Garage. `S3Presigner` sert à générer des liens temporaires (réponse de `POST /images`) ; l'affichage des photos passe par `download` (voir [Photos des produits](#photos-des-produits)).
   ```java
     @Repository
     @RequiredArgsConstructor
@@ -343,8 +388,26 @@ Maintenant que les beans sont créer on va pouvoir créer `GarageRepository` pou
                     RequestBody.fromInputStream(content, size));
         }
     
-        public InputStream download(String key) {
-            return s3Client.getObject(r -> r.bucket(props.bucket()).key(key));
+        // Vide si la photo n'existe pas : GET /images/{id} répond alors 404
+        public Optional<InputStream> download(String key) {
+            try {
+                return Optional.of(s3Client.getObject(r -> r.bucket(props.bucket()).key(key)));
+            } catch (NoSuchKeyException e) {
+                return Optional.empty();
+            }
+        }
+
+        // Utilisé par ResourceImageLoader pour ne pas renvoyer une photo déjà présente
+        public boolean exists(String key) {
+            try {
+                s3Client.headObject(r -> r.bucket(props.bucket()).key(key));
+                return true;
+            } catch (S3Exception e) {
+                if (e.statusCode() == 404) {
+                    return false;
+                }
+                throw e;
+            }
         }
     
         public void delete(String key) {
